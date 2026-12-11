@@ -64,7 +64,22 @@ async function loadMembers(){
 }
 function renderMembers(){
  let q=$("memberSearch").value.toLowerCase().trim(),list=members.filter(x=>(x.member_code||"").toLowerCase().includes(q)||(x.full_name||"").toLowerCase().includes(q)),tb=$("memberRows");tb.replaceChildren();
- list.forEach((m,i)=>{let tr=document.createElement("tr");[i+1,m.member_code,m.full_name,m.status].forEach(v=>{let td=document.createElement("td");td.textContent=v;tr.appendChild(td)});let action=document.createElement("td");if(m.status==="active"){let btn=document.createElement("button");btn.type="button";btn.className="danger";btn.textContent="Deactivate";btn.addEventListener("click",()=>deactivateMember(m));action.appendChild(btn)}else{action.textContent="—"}tr.appendChild(action);tb.appendChild(tr)});
+ list.forEach((m,i)=>{
+  let tr=document.createElement("tr");
+  [i+1,m.member_code,m.full_name,m.status].forEach(v=>{let td=document.createElement("td");td.textContent=v;tr.appendChild(td)});
+  let action=document.createElement("td"),actions=document.createElement("div");actions.className="member-actions";
+  if(m.status==="active"){
+   let btn=document.createElement("button");btn.type="button";btn.className="danger";btn.textContent="Deactivate";
+   btn.addEventListener("click",()=>deactivateMember(m));actions.appendChild(btn);
+  }
+  const codeMatch=(m.member_code||"").match(/^KAE-(\d+)$/i);
+  if(codeMatch&&Number(codeMatch[1])>=105){
+   let del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Delete";
+   del.addEventListener("click",()=>deleteMember(m,del));actions.appendChild(del);
+  }
+  if(!actions.childElementCount)actions.textContent="—";
+  action.appendChild(actions);tr.appendChild(action);tb.appendChild(tr);
+ });
 }
 function values(){return [...$("collectionRows").querySelectorAll("tr")].map(tr=>({member_id:tr.dataset.id,paid:tr.querySelector(".paid").checked,penalty:num(tr.querySelector(".penalty").value),registration:num(tr.querySelector(".registration").value),other:num(tr.querySelector(".other").value),note:tr.querySelector(".note").value.trim()}))}
 function totals(){let a=values(),m=a.filter(x=>x.paid).length*200,p=a.reduce((s,x)=>s+x.penalty,0),r=a.reduce((s,x)=>s+x.registration,0),o=a.reduce((s,x)=>s+x.other,0);$("monthlyTotal").textContent=money(m);$("penaltyTotal").textContent=money(p);$("registrationTotal").textContent=money(r);$("otherTotal").textContent=money(o);$("grandTotal").textContent=money(m+p+r+o)}
@@ -139,6 +154,42 @@ async function openMembers(){showView("members");if(!membersLoaded)await loadMem
 async function openCollection(){showView("collection");if(!membersLoaded)await loadMembers()}
 async function addMember(e){e.preventDefault();const name=$("newMemberName").value.trim();if(!name){msg("memberMessage","Please enter the member's full name.","error");return}const button=$("saveMemberButton");button.disabled=true;button.textContent="Saving...";if(!membersLoaded)await loadMembers();if(!membersLoaded){button.disabled=false;button.textContent="Save Member";return}let max=0;members.forEach(m=>{const match=(m.member_code||"").match(/^KAE-(\d+)$/i);if(match)max=Math.max(max,Number(match[1]))});const code="KAE-"+String(max+1).padStart(3,"0");const {error}=await db.from("members").insert({member_code:code,full_name:name,status:"active"});button.disabled=false;button.textContent="Save Member";if(error){msg("memberMessage","Could not add member: "+error.message,"error");return}$("newMemberName").value="";$("addMemberPanel").classList.add("hidden");await loadMembers();await loadDashboardCounts();msg("memberMessage","New member added successfully: "+code,"success");showToast("New member added: "+code)}
 async function deactivateMember(member){if(member.status!=="active")return;if(!confirm("Deactivate "+member.member_code+" — "+member.full_name+"? This will not delete the member or any historical collection records."))return;const {error}=await db.from("members").update({status:"inactive",deactivated_at:new Date().toISOString()}).eq("id",member.id).eq("status","active");if(error){msg("memberMessage","Could not deactivate member: "+error.message,"error");return}await loadMembers();await loadDashboardCounts();msg("memberMessage",member.member_code+" has been deactivated. Historical records have been preserved.","success");showToast(member.member_code+" deactivated; history preserved.")}
+
+async function deleteMember(member,button){
+ const match=(member.member_code||"").match(/^KAE-(\d+)$/i);
+ if(!match||Number(match[1])<105){
+  msg("memberMessage","The original KAE-001 to KAE-104 member records are protected from permanent deletion.","error");return;
+ }
+ if(button)button.disabled=true;
+ msg("memberMessage","Checking collection history for "+member.member_code+"...");
+ const {data:history,error:historyError}=await db.from("collection_records").select("id").eq("member_id",member.id).limit(1);
+ if(historyError){
+  if(button)button.disabled=false;
+  msg("memberMessage","Could not verify collection history. The member was not deleted: "+historyError.message,"error");return;
+ }
+ if(history&&history.length>0){
+  if(button)button.disabled=false;
+  msg("memberMessage","Deletion blocked: "+member.member_code+" has collection history. Deactivate the member instead; historical records are preserved.","error");return;
+ }
+ const confirmed=confirm("PERMANENTLY DELETE "+member.member_code+" — "+member.full_name+"?\n\nNo monthly collection records were found. This action cannot be undone.");
+ if(!confirmed){
+  if(button)button.disabled=false;
+  msg("memberMessage","Deletion cancelled.");return;
+ }
+ const {data:deleted,error}=await db.from("members").delete().eq("id",member.id).select("id");
+ if(error){
+  if(button)button.disabled=false;
+  msg("memberMessage","Could not delete member. Another linked record may exist: "+error.message,"error");return;
+ }
+ if(!deleted||deleted.length===0){
+  if(button)button.disabled=false;
+  msg("memberMessage","No member was deleted. Refresh the register and try again.","error");return;
+ }
+ await loadMembers();
+ await loadDashboardCounts();
+ msg("memberMessage",member.member_code+" — "+member.full_name+" was permanently deleted. No collection history was found.","success");
+ showToast(member.member_code+" permanently deleted; no collection history existed.");
+}
 $("membersNav").addEventListener("click",openMembers);$("collectionNav").addEventListener("click",openCollection);
 $("addMemberButton").addEventListener("click",()=>{$("addMemberPanel").classList.toggle("hidden");if(!$ ("addMemberPanel").classList.contains("hidden"))$("newMemberName").focus()});
 $("cancelAddMemberButton").addEventListener("click",()=>{$("addMemberPanel").classList.add("hidden");$("newMemberName").value=""});

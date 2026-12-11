@@ -41,11 +41,25 @@ function showToast(message){
 }
 const money=n=>"ETB "+Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2});
 const num=v=>{let n=Number(v);return Number.isFinite(n)&&n>=0?n:0};
+async function loadDashboardCounts(){
+ const [all,active,inactive]=await Promise.all([
+  db.from("members").select("id",{count:"exact",head:true}),
+  db.from("members").select("id",{count:"exact",head:true}).eq("status","active"),
+  db.from("members").select("id",{count:"exact",head:true}).eq("status","inactive")
+ ]);
+ if(all.error||active.error||inactive.error){
+  $("totalMembers").textContent="—";$("activeMembers").textContent="—";$("inactiveMembers").textContent="—";
+  console.error("Dashboard member count error",all.error||active.error||inactive.error);return;
+ }
+ $("totalMembers").textContent=all.count??0;
+ $("activeMembers").textContent=active.count??0;
+ $("inactiveMembers").textContent=inactive.count??0;
+}
 async function loadMembers(){
  msg("memberMessage","Loading members...");
  const {data,error}=await db.from("members").select("id,member_code,full_name,status").order("member_code");
  if(error){msg("memberMessage","Could not load members: "+error.message,"error");return}
- members=data||[];membersLoaded=true;$("totalMembers").textContent=members.length;$("activeMembers").textContent=members.filter(x=>x.status==="active").length;$("inactiveMembers").textContent=members.filter(x=>x.status==="inactive").length;
+ members=data||[];membersLoaded=true;await loadDashboardCounts();
  msg("memberMessage",members.length+" member records loaded.","success");renderMembers();
 }
 function renderMembers(){
@@ -117,14 +131,14 @@ async function reopenMonth(){
  if(error){msg("collectionMessage","Reopening failed: "+error.message,"error");return}
  msg("collectionMessage","Month reopened successfully. Changes can now be saved.","success");await loadMonth();
 }
-async function openApp(session){$("loginCard").classList.add("hidden");$("app").classList.remove("hidden");$("userEmail").textContent=session.user.email||"";showView("dashboard")}
+async function openApp(session){$("loginCard").classList.add("hidden");$("app").classList.remove("hidden");$("userEmail").textContent=session.user.email||"";showView("dashboard");await loadDashboardCounts()}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginButton").disabled=true;msg("loginMessage","Signing in...");let {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});$("loginButton").disabled=false;if(error){msg("loginMessage",error.message,"error");return}await openApp(data.session)});
 $("logoutButton").addEventListener("click",async()=>{await db.auth.signOut();$("app").classList.add("hidden");$("loginCard").classList.remove("hidden");$("password").value=""});
 function showView(view){const isMembers=view==="members",isCollection=view==="collection";$("dashboardSection").classList.toggle("hidden",isMembers||isCollection);$("membersSection").classList.toggle("hidden",!isMembers);$("collectionSection").classList.toggle("hidden",!isCollection);$("membersNav").classList.toggle("active",isMembers);$("membersNav").classList.toggle("secondary",!isMembers);$("collectionNav").classList.toggle("active",isCollection);$("collectionNav").classList.toggle("secondary",!isCollection)}
 async function openMembers(){showView("members");if(!membersLoaded)await loadMembers()}
 async function openCollection(){showView("collection");if(!membersLoaded)await loadMembers()}
-async function addMember(e){e.preventDefault();const name=$("newMemberName").value.trim();if(!name){msg("memberMessage","Please enter the member's full name.","error");return}const button=$("saveMemberButton");button.disabled=true;button.textContent="Saving...";if(!membersLoaded)await loadMembers();if(!membersLoaded){button.disabled=false;button.textContent="Save Member";return}let max=0;members.forEach(m=>{const match=(m.member_code||"").match(/^KAE-(\d+)$/i);if(match)max=Math.max(max,Number(match[1]))});const code="KAE-"+String(max+1).padStart(3,"0");const {error}=await db.from("members").insert({member_code:code,full_name:name,status:"active"});button.disabled=false;button.textContent="Save Member";if(error){msg("memberMessage","Could not add member: "+error.message,"error");return}$("newMemberName").value="";$("addMemberPanel").classList.add("hidden");await loadMembers();msg("memberMessage","New member added successfully: "+code,"success");showToast("New member added: "+code)}
-async function deactivateMember(member){if(member.status!=="active")return;if(!confirm("Deactivate "+member.member_code+" — "+member.full_name+"? This will not delete the member or any historical collection records."))return;const {error}=await db.from("members").update({status:"inactive",deactivated_at:new Date().toISOString()}).eq("id",member.id).eq("status","active");if(error){msg("memberMessage","Could not deactivate member: "+error.message,"error");return}await loadMembers();msg("memberMessage",member.member_code+" has been deactivated. Historical records have been preserved.","success");showToast(member.member_code+" deactivated; history preserved.")}
+async function addMember(e){e.preventDefault();const name=$("newMemberName").value.trim();if(!name){msg("memberMessage","Please enter the member's full name.","error");return}const button=$("saveMemberButton");button.disabled=true;button.textContent="Saving...";if(!membersLoaded)await loadMembers();if(!membersLoaded){button.disabled=false;button.textContent="Save Member";return}let max=0;members.forEach(m=>{const match=(m.member_code||"").match(/^KAE-(\d+)$/i);if(match)max=Math.max(max,Number(match[1]))});const code="KAE-"+String(max+1).padStart(3,"0");const {error}=await db.from("members").insert({member_code:code,full_name:name,status:"active"});button.disabled=false;button.textContent="Save Member";if(error){msg("memberMessage","Could not add member: "+error.message,"error");return}$("newMemberName").value="";$("addMemberPanel").classList.add("hidden");await loadMembers();await loadDashboardCounts();msg("memberMessage","New member added successfully: "+code,"success");showToast("New member added: "+code)}
+async function deactivateMember(member){if(member.status!=="active")return;if(!confirm("Deactivate "+member.member_code+" — "+member.full_name+"? This will not delete the member or any historical collection records."))return;const {error}=await db.from("members").update({status:"inactive",deactivated_at:new Date().toISOString()}).eq("id",member.id).eq("status","active");if(error){msg("memberMessage","Could not deactivate member: "+error.message,"error");return}await loadMembers();await loadDashboardCounts();msg("memberMessage",member.member_code+" has been deactivated. Historical records have been preserved.","success");showToast(member.member_code+" deactivated; history preserved.")}
 $("membersNav").addEventListener("click",openMembers);$("collectionNav").addEventListener("click",openCollection);
 $("addMemberButton").addEventListener("click",()=>{$("addMemberPanel").classList.toggle("hidden");if(!$ ("addMemberPanel").classList.contains("hidden"))$("newMemberName").focus()});
 $("cancelAddMemberButton").addEventListener("click",()=>{$("addMemberPanel").classList.add("hidden");$("newMemberName").value=""});

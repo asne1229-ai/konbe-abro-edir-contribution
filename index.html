@@ -10,22 +10,19 @@
 <body>
 <header><h2>Konbe Abro Adeg Edir Contribution</h2>Monthly Contribution Management</header>
 <main>
-<section id="loginCard" class="card"><h2>Sign in</h2><p class="muted">Use your authorized Edir account.</p>
-<form id="loginForm"><div class="field"><label>Email address</label><input id="email" type="email" required autocomplete="username"></div><div class="field"><label>Password</label><input id="password" type="password" required autocomplete="current-password"></div><button id="loginButton">Sign in</button></form><p id="loginMessage"></p></section>
+<section id="loginCard" class="card"><h2>Sign in</h2><p class="muted">Use your authorized Edir account.</p><form id="loginForm"><div class="field"><label>Email address</label><input id="email" type="email" required autocomplete="username"></div><div class="field"><label>Password</label><input id="password" type="password" required autocomplete="current-password"></div><button id="loginButton">Sign in</button></form><p id="loginMessage"></p></section>
 <section id="app" class="hidden">
 <div class="card top"><div><b>Dashboard</b><div id="userEmail" class="muted"></div></div><button id="logoutButton" class="secondary">Sign out</button></div>
 <div class="stats"><div class="stat">Total members<strong id="totalMembers">0</strong></div><div class="stat">Active members<strong id="activeMembers">0</strong></div><div class="stat">Inactive members<strong id="inactiveMembers">0</strong></div><div class="stat">Monthly contribution<strong>ETB 200</strong></div></div>
 <nav class="nav" aria-label="App sections"><button type="button" id="membersNav">Members</button><button type="button" id="collectionNav" class="secondary">Monthly Collection</button></nav>
 <section id="dashboardSection" class="card"><h2>Dashboard</h2><p class="muted">Choose Members to open the member register, or Monthly Collection to record contributions.</p></section>
-<section id="membersSection" class="card hidden"><div class="top"><h2>Member Register</h2><div class="member-actions"><button id="addMemberButton">Add Member</button><button id="refreshButton" class="secondary">Refresh</button></div></div><div id="addMemberPanel" class="card hidden" style="background:#f7f9fb;box-shadow:none"><h3>Add a new member</h3><form id="addMemberForm" class="controls"><div class="field"><label for="newMemberName">Full name (Amharic)</label><input id="newMemberName" type="text" maxlength="200" required style="width:280px" placeholder="Enter first and father name"></div><button id="saveMemberButton" type="submit">Save Member</button><button id="cancelAddMemberButton" type="button" class="secondary">Cancel</button></form><p class="muted">A new member ID will be generated automatically.</p></div><input id="memberSearch" type="search" placeholder="Search ID or full name" style="width:100%;max-width:420px"><p id="memberMessage"></p><div class="table-wrap"><table style="min-width:500px"><thead><tr><th>No.</th><th>Member ID</th><th>Full Name</th><th>Status</th><th>Action</th></tr></thead><tbody id="memberRows"></tbody></table></div></section>
-<section id="collectionSection" class="card hidden"><div class="top"><div><h2>Monthly Collection Entry</h2><p class="muted">Record monthly contributions and other payments.</p></div><b>Standard monthly contribution: ETB 200</b></div>
-<div class="controls" style="margin:15px 0"><div class="field"><label>Month</label><select id="month"></select></div><div class="field"><label>Year</label><input id="year" type="number" min="2020" max="2100" style="width:120px"></div><button id="loadButton">Load month</button></div>
-<p id="collectionMessage"></p><div id="editor" class="hidden"><p id="periodStatus" class="muted"></p>
+<section id="membersSection" class="card hidden"><div class="top"><h2>Member Register</h2><div class="member-actions"><button id="addMemberButton">Add Member</button><button id="refreshButton" class="secondary">Refresh</button></div></div>
+<div id="addMemberPanel" class="card hidden" style="background:#f7f9fb;box-shadow:none"><h3>Add a new member</h3><form id="addMemberForm" class="controls"><div class="field"><label for="newMemberName">Full name (Amharic)</label><input id="newMemberName" type="text" maxlength="200" required style="width:280px" placeholder="Enter first and father name"></div><div class="field"><label for="newMemberJoinDate">Joining date</label><input id="newMemberJoinDate" type="date" required></div><button id="saveMemberButton" type="submit">Save Member</button><button id="cancelAddMemberButton" type="button" class="secondary">Cancel</button></form><p class="muted">A new member ID will be generated automatically. The joining date determines the first month for contribution arrears.</p></div>
+<input id="memberSearch" type="search" placeholder="Search ID or full name" style="width:100%;max-width:420px"><p id="memberMessage"></p><div class="table-wrap"><table style="min-width:650px"><thead><tr><th>No.</th><th>Member ID</th><th>Full Name</th><th>Joining Date</th><th>Status</th><th>Action</th></tr></thead><tbody id="memberRows"></tbody></table></div></section>
+<section id="collectionSection" class="card hidden"><div class="top"><div><h2>Monthly Collection Entry</h2><p class="muted">Record monthly contributions and other payments.</p></div><b>Standard monthly contribution: ETB 200</b></div><div class="controls" style="margin:15px 0"><div class="field"><label>Month</label><select id="month"></select></div><div class="field"><label>Year</label><input id="year" type="number" min="2020" max="2100" style="width:120px"></div><button id="loadButton">Load month</button></div><p id="collectionMessage"></p><div id="editor" class="hidden"><p id="periodStatus" class="muted"></p>
 <div class="stats"><div class="stat">Monthly contributions<strong id="monthlyTotal">ETB 0</strong></div><div class="stat">Penalties<strong id="penaltyTotal">ETB 0</strong></div><div class="stat">Registration fees<strong id="registrationTotal">ETB 0</strong></div><div class="stat">Other payments<strong id="otherTotal">ETB 0</strong></div><div class="stat">Grand total<strong id="grandTotal">ETB 0</strong></div></div>
 <div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>No.</th><th>Member ID</th><th>Full name</th><th>Monthly ETB 200 paid</th><th>Penalty</th><th>Registration</th><th>Other</th><th>Other note</th></tr></thead><tbody id="collectionRows"></tbody></table></div>
-<div class="top" style="margin-top:15px;align-items:center"><span class="notice" id="collectionNotice">Save the draft before approval. Finalized months become read-only.</span><div class="controls"><button id="saveButton">Save draft collection</button><button id="approveButton">Approve and finalize</button><button id="reopenButton" class="secondary">Reopen month</button></div></div>
-<div class="field" style="margin-top:12px"><label for="approvalRemarks">Approval / reopening remarks (optional)</label><input id="approvalRemarks" type="text" maxlength="500" placeholder="Enter a brief explanation, if needed" style="width:100%;max-width:600px"></div>
-<div style="margin-top:18px"><h3>Approval history</h3><p id="historyMessage" class="muted">No history loaded.</p><div class="table-wrap"><table style="min-width:600px"><thead><tr><th>Action</th><th>By (user ID)</th><th>Date and time</th><th>Remarks</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></div></section>
+<div class="top" style="margin-top:15px;align-items:center"><span class="notice" id="collectionNotice">Save the draft before approval. Finalized months become read-only.</span><div class="controls"><button id="saveButton">Save draft collection</button><button id="approveButton">Approve and finalize</button><button id="reopenButton" class="secondary">Reopen month</button></div></div><div class="field" style="margin-top:12px"><label for="approvalRemarks">Approval / reopening remarks (optional)</label><input id="approvalRemarks" type="text" maxlength="500" placeholder="Enter a brief explanation, if needed" style="width:100%;max-width:600px"></div><div style="margin-top:18px"><h3>Approval history</h3><p id="historyMessage" class="muted">No history loaded.</p><div class="table-wrap"><table style="min-width:600px"><thead><tr><th>Action</th><th>By (user ID)</th><th>Date and time</th><th>Remarks</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></div></section>
 </section></main>
 <script>
 const SUPABASE_URL="https://eyxqqfbjfxzxrkbzoesp.supabase.co";
@@ -33,167 +30,34 @@ const SUPABASE_KEY="sb_publishable_pfOfWQyDEgNTXZzEV0YJ_A_BSX0TFqI";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY),$=id=>document.getElementById(id);
 let members=[],membersLoaded=false,period=null,records=[],editable=false;
 const msg=(id,s,c="")=>{$(id).textContent=s;$(id).className=c};
-function showToast(message){
- let toast=$("appToast");
- if(!toast){toast=document.createElement("div");toast.id="appToast";toast.setAttribute("role","status");toast.setAttribute("aria-live","polite");toast.style.cssText="position:fixed;right:20px;bottom:20px;z-index:99999;max-width:min(520px,calc(100vw - 40px));padding:14px 18px;background:#e8f6ed;color:#14532d;border:1px solid #86c79b;border-radius:10px;box-shadow:0 4px 18px #0002;font-weight:600;";document.body.appendChild(toast)}
- toast.textContent=message;toast.style.display="block";
- clearTimeout(window.appToastTimer);window.appToastTimer=setTimeout(()=>{toast.style.display="none"},6000);
-}
+function localDateString(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,"0"),d=String(date.getDate()).padStart(2,"0");return `${y}-${m}-${d}`}
+function displayDate(value){if(!value)return "—";const p=String(value).slice(0,10).split("-");return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:value}
+function showToast(message){let toast=$("appToast");if(!toast){toast=document.createElement("div");toast.id="appToast";toast.setAttribute("role","status");toast.setAttribute("aria-live","polite");toast.style.cssText="position:fixed;right:20px;bottom:20px;z-index:99999;max-width:min(520px,calc(100vw - 40px));padding:14px 18px;background:#e8f6ed;color:#14532d;border:1px solid #86c79b;border-radius:10px;box-shadow:0 4px 18px #0002;font-weight:600;";document.body.appendChild(toast)}toast.textContent=message;toast.style.display="block";clearTimeout(window.appToastTimer);window.appToastTimer=setTimeout(()=>{toast.style.display="none"},6000)}
 const money=n=>"ETB "+Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2});
 const num=v=>{let n=Number(v);return Number.isFinite(n)&&n>=0?n:0};
-async function loadDashboardCounts(){
- const [all,active,inactive]=await Promise.all([
-  db.from("members").select("id",{count:"exact",head:true}),
-  db.from("members").select("id",{count:"exact",head:true}).eq("status","active"),
-  db.from("members").select("id",{count:"exact",head:true}).eq("status","inactive")
- ]);
- if(all.error||active.error||inactive.error){
-  $("totalMembers").textContent="—";$("activeMembers").textContent="—";$("inactiveMembers").textContent="—";
-  console.error("Dashboard member count error",all.error||active.error||inactive.error);return;
- }
- $("totalMembers").textContent=all.count??0;
- $("activeMembers").textContent=active.count??0;
- $("inactiveMembers").textContent=inactive.count??0;
-}
-async function loadMembers(){
- msg("memberMessage","Loading members...");
- const {data,error}=await db.from("members").select("id,member_code,full_name,status").order("member_code");
- if(error){msg("memberMessage","Could not load members: "+error.message,"error");return}
- members=data||[];membersLoaded=true;await loadDashboardCounts();
- msg("memberMessage",members.length+" member records loaded.","success");renderMembers();
-}
-function renderMembers(){
- let q=$("memberSearch").value.toLowerCase().trim(),list=members.filter(x=>(x.member_code||"").toLowerCase().includes(q)||(x.full_name||"").toLowerCase().includes(q)),tb=$("memberRows");tb.replaceChildren();
- list.forEach((m,i)=>{
-  let tr=document.createElement("tr");
-  [i+1,m.member_code,m.full_name,m.status].forEach(v=>{let td=document.createElement("td");td.textContent=v;tr.appendChild(td)});
-  let action=document.createElement("td"),actions=document.createElement("div");actions.className="member-actions";
-  if(m.status==="active"){
-   let btn=document.createElement("button");btn.type="button";btn.className="danger";btn.textContent="Deactivate";
-   btn.addEventListener("click",()=>deactivateMember(m));actions.appendChild(btn);
-  }
-  const codeMatch=(m.member_code||"").match(/^KAE-(\d+)$/i);
-  if(codeMatch&&Number(codeMatch[1])>=105){
-   let del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Delete";
-   del.addEventListener("click",()=>deleteMember(m,del));actions.appendChild(del);
-  }
-  if(!actions.childElementCount)actions.textContent="—";
-  action.appendChild(actions);tr.appendChild(action);tb.appendChild(tr);
- });
-}
+async function loadDashboardCounts(){const [all,active,inactive]=await Promise.all([db.from("members").select("id",{count:"exact",head:true}),db.from("members").select("id",{count:"exact",head:true}).eq("status","active"),db.from("members").select("id",{count:"exact",head:true}).eq("status","inactive")]);if(all.error||active.error||inactive.error){$("totalMembers").textContent="—";$("activeMembers").textContent="—";$("inactiveMembers").textContent="—";console.error("Dashboard member count error",all.error||active.error||inactive.error);return}$("totalMembers").textContent=all.count??0;$("activeMembers").textContent=active.count??0;$("inactiveMembers").textContent=inactive.count??0}
+async function loadMembers(){msg("memberMessage","Loading members...");const {data,error}=await db.from("members").select("id,member_code,full_name,status,joined_on").order("member_code");if(error){msg("memberMessage","Could not load members: "+error.message,"error");return}members=data||[];membersLoaded=true;await loadDashboardCounts();msg("memberMessage",members.length+" member records loaded.","success");renderMembers()}
+function renderMembers(){let q=$("memberSearch").value.toLowerCase().trim(),list=members.filter(x=>(x.member_code||"").toLowerCase().includes(q)||(x.full_name||"").toLowerCase().includes(q)),tb=$("memberRows");tb.replaceChildren();list.forEach((m,i)=>{let tr=document.createElement("tr");[i+1,m.member_code,m.full_name,displayDate(m.joined_on),m.status].forEach(v=>{let td=document.createElement("td");td.textContent=v;tr.appendChild(td)});let action=document.createElement("td"),actions=document.createElement("div");actions.className="member-actions";if(m.status==="active"){let btn=document.createElement("button");btn.type="button";btn.className="danger";btn.textContent="Deactivate";btn.addEventListener("click",()=>deactivateMember(m));actions.appendChild(btn)}const cm=(m.member_code||"").match(/^KAE-(\d+)$/i);if(cm&&Number(cm[1])>=105){let del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Delete";del.addEventListener("click",()=>deleteMember(m,del));actions.appendChild(del)}if(!actions.childElementCount)actions.textContent="—";action.appendChild(actions);tr.appendChild(action);tb.appendChild(tr)})}
 function values(){return [...$("collectionRows").querySelectorAll("tr")].map(tr=>({member_id:tr.dataset.id,paid:tr.querySelector(".paid").checked,penalty:num(tr.querySelector(".penalty").value),registration:num(tr.querySelector(".registration").value),other:num(tr.querySelector(".other").value),note:tr.querySelector(".note").value.trim()}))}
 function totals(){let a=values(),m=a.filter(x=>x.paid).length*200,p=a.reduce((s,x)=>s+x.penalty,0),r=a.reduce((s,x)=>s+x.registration,0),o=a.reduce((s,x)=>s+x.other,0);$("monthlyTotal").textContent=money(m);$("penaltyTotal").textContent=money(p);$("registrationTotal").textContent=money(r);$("otherTotal").textContent=money(o);$("grandTotal").textContent=money(m+p+r+o)}
-function renderCollection(){
- let byId=new Map(records.map(x=>[x.member_id,x])),tb=$("collectionRows");tb.replaceChildren();
- members.filter(m=>m.status==="active").forEach((m,i)=>{let old=byId.get(m.id)||{},tr=document.createElement("tr");tr.dataset.id=m.id;
- const cell=v=>{let td=document.createElement("td");td.textContent=v;tr.appendChild(td)};
- cell(i+1);cell(m.member_code);cell(m.full_name);
- let td=document.createElement("td"),check=document.createElement("input");check.type="checkbox";check.className="paid";check.checked=old.monthly_paid===true;td.appendChild(check);tr.appendChild(td);
- [["penalty_amount","penalty"],["registration_amount","registration"],["other_amount","other"]].forEach(([key,cls])=>{let t=document.createElement("td"),inp=document.createElement("input");inp.type="number";inp.min="0";inp.step=".01";inp.className=cls;inp.value=old[key]??0;t.appendChild(inp);tr.appendChild(t)});
- let nt=document.createElement("td"),ni=document.createElement("input");ni.type="text";ni.maxLength=250;ni.className="note";ni.value=old.other_note||"";ni.placeholder="Optional";nt.appendChild(ni);tr.appendChild(nt);tb.appendChild(tr);
- });
- tb.querySelectorAll("input").forEach(x=>{x.disabled=!editable;x.addEventListener("input",totals);x.addEventListener("change",totals)});$("saveButton").disabled=!editable;totals();
-}
-async function loadMonth(){
- if(!membersLoaded){await loadMembers();if(!membersLoaded)return}
- let y=Number($("year").value),m=Number($("month").value);if(!Number.isInteger(y)||y<2020||y>2100){msg("collectionMessage","Enter a valid year.","error");return}
- $("editor").classList.add("hidden");msg("collectionMessage","Loading period...");
- let res=await db.from("collection_periods").select("*").eq("collection_year",y).eq("collection_month",m).maybeSingle();
- if(res.error){msg("collectionMessage","Could not check period: "+res.error.message,"error");return}
- period=res.data;
- if(!period){let c=await db.from("collection_periods").insert({collection_year:y,collection_month:m,status:"draft"}).select("*").single();if(c.error){msg("collectionMessage","Could not create draft: "+c.error.message,"error");return}period=c.data}
- let rr=await db.from("collection_records").select("*").eq("period_id",period.id);if(rr.error){msg("collectionMessage","Could not load entries: "+rr.error.message,"error");return}
- records=rr.data||[];editable=period.status==="draft";renderCollection();updatePeriodActions();$("editor").classList.remove("hidden");await loadApprovalHistory();
- msg("collectionMessage",editable?"Draft ready. Enter payments and save.":"Finalized period is read-only; authorized reopening is required.","success");
-}
-async function saveMonth(){
- if(!period||!editable)return false;let b=$("saveButton");b.disabled=true;b.textContent="Saving...";
- let payload=values().map(x=>({period_id:period.id,member_id:x.member_id,member_name_snapshot:(members.find(m=>m.id===x.member_id)||{}).full_name||"",monthly_paid:x.paid,penalty_amount:x.penalty,registration_amount:x.registration,other_amount:x.other,other_note:x.note}));
- let {error}=await db.from("collection_records").upsert(payload,{onConflict:"period_id,member_id"});
- b.disabled=false;b.textContent="Save draft collection";
- if(error){msg("collectionMessage","Save failed: "+error.message,"error");return false}
- msg("collectionMessage","Draft saved for "+payload.length+" active members. It has not been approved or finalized.","success");
- showToast("Draft saved successfully for "+payload.length+" active members. It has not been approved or finalized.");
- let rr=await db.from("collection_records").select("*").eq("period_id",period.id);if(!rr.error)records=rr.data||[];return true;
-}
-async function loadApprovalHistory(){
- const tb=$("historyRows");tb.replaceChildren();
- if(!period){msg("historyMessage","No period selected.");return}
- msg("historyMessage","Loading approval history...");
- const {data,error}=await db.from("collection_approval_history").select("action,action_by,action_at,remarks").eq("period_id",period.id).order("action_at",{ascending:false});
- if(error){msg("historyMessage","Could not load history: "+error.message,"error");return}
- (data||[]).forEach(item=>{let tr=document.createElement("tr");[item.action,item.action_by,new Date(item.action_at).toLocaleString(),item.remarks||""] .forEach(v=>{let td=document.createElement("td");td.textContent=v??"";tr.appendChild(td)});tb.appendChild(tr)});
- msg("historyMessage",data.length?data.length+" history record(s).":"No approval or reopening history yet.","muted");
-}
-function updatePeriodActions(){
- const draft=!!period&&period.status==="draft";
- $("saveButton").disabled=!draft;$("approveButton").disabled=!draft;$("reopenButton").disabled=!period||period.status!=="finalized";
- $("approvalRemarks").disabled=!period;
- $("periodStatus").textContent=period?`${period.collection_year}/${String(period.collection_month).padStart(2,"0")} — ${String(period.status).toUpperCase()}`:"";
-}
-async function approveMonth(){
- if(!period||period.status!=="draft")return;
- if(!confirm("Approve and finalize this month? The month will become read-only."))return;
- const saved=await saveMonth();if(!saved)return;
- const {error}=await db.rpc("approve_collection_period",{p_period_id:period.id,p_remarks:$("approvalRemarks").value.trim()||null});
- if(error){msg("collectionMessage","Approval failed: "+error.message,"error");return}
- msg("collectionMessage","Month approved and finalized successfully.","success");await loadMonth();
-}
-async function reopenMonth(){
- if(!period||period.status!=="finalized")return;
- if(!confirm("Reopen this finalized month? It will become editable again and the action will be recorded."))return;
- const {error}=await db.rpc("reopen_collection_period",{p_period_id:period.id,p_remarks:$("approvalRemarks").value.trim()||null});
- if(error){msg("collectionMessage","Reopening failed: "+error.message,"error");return}
- msg("collectionMessage","Month reopened successfully. Changes can now be saved.","success");await loadMonth();
-}
+function renderCollection(){let byId=new Map(records.map(x=>[x.member_id,x])),tb=$("collectionRows");tb.replaceChildren();members.filter(m=>m.status==="active").forEach((m,i)=>{let old=byId.get(m.id)||{},tr=document.createElement("tr");tr.dataset.id=m.id;const cell=v=>{let td=document.createElement("td");td.textContent=v;tr.appendChild(td)};cell(i+1);cell(m.member_code);cell(m.full_name);let td=document.createElement("td"),check=document.createElement("input");check.type="checkbox";check.className="paid";check.checked=old.monthly_paid===true;td.appendChild(check);tr.appendChild(td);[["penalty_amount","penalty"],["registration_amount","registration"],["other_amount","other"]].forEach(([key,cls])=>{let t=document.createElement("td"),inp=document.createElement("input");inp.type="number";inp.min="0";inp.step=".01";inp.className=cls;inp.value=old[key]??0;t.appendChild(inp);tr.appendChild(t)});let nt=document.createElement("td"),ni=document.createElement("input");ni.type="text";ni.maxLength=250;ni.className="note";ni.value=old.other_note||"";ni.placeholder="Optional";nt.appendChild(ni);tr.appendChild(nt);tb.appendChild(tr)});tb.querySelectorAll("input").forEach(x=>{x.disabled=!editable;x.addEventListener("input",totals);x.addEventListener("change",totals)});$("saveButton").disabled=!editable;totals()}
+async function loadMonth(){if(!membersLoaded){await loadMembers();if(!membersLoaded)return}let y=Number($("year").value),m=Number($("month").value);if(!Number.isInteger(y)||y<2020||y>2100){msg("collectionMessage","Enter a valid year.","error");return}$("editor").classList.add("hidden");msg("collectionMessage","Loading period...");let res=await db.from("collection_periods").select("*").eq("collection_year",y).eq("collection_month",m).maybeSingle();if(res.error){msg("collectionMessage","Could not check period: "+res.error.message,"error");return}period=res.data;if(!period){let c=await db.from("collection_periods").insert({collection_year:y,collection_month:m,status:"draft"}).select("*").single();if(c.error){msg("collectionMessage","Could not create draft: "+c.error.message,"error");return}period=c.data}let rr=await db.from("collection_records").select("*").eq("period_id",period.id);if(rr.error){msg("collectionMessage","Could not load entries: "+rr.error.message,"error");return}records=rr.data||[];editable=period.status==="draft";renderCollection();updatePeriodActions();$("editor").classList.remove("hidden");await loadApprovalHistory();msg("collectionMessage",editable?"Draft ready. Enter payments and save.":"Finalized period is read-only; authorized reopening is required.","success")}
+async function saveMonth(){if(!period||!editable)return false;let b=$("saveButton");b.disabled=true;b.textContent="Saving...";let payload=values().map(x=>({period_id:period.id,member_id:x.member_id,member_name_snapshot:(members.find(m=>m.id===x.member_id)||{}).full_name||"",monthly_paid:x.paid,penalty_amount:x.penalty,registration_amount:x.registration,other_amount:x.other,other_note:x.note}));let {error}=await db.from("collection_records").upsert(payload,{onConflict:"period_id,member_id"});b.disabled=false;b.textContent="Save draft collection";if(error){msg("collectionMessage","Save failed: "+error.message,"error");return false}msg("collectionMessage","Draft saved for "+payload.length+" active members. It has not been approved or finalized.","success");showToast("Draft saved successfully for "+payload.length+" active members. It has not been approved or finalized.");let rr=await db.from("collection_records").select("*").eq("period_id",period.id);if(!rr.error)records=rr.data||[];return true}
+async function loadApprovalHistory(){const tb=$("historyRows");tb.replaceChildren();if(!period){msg("historyMessage","No period selected.");return}msg("historyMessage","Loading approval history...");const {data,error}=await db.from("collection_approval_history").select("action,action_by,action_at,remarks").eq("period_id",period.id).order("action_at",{ascending:false});if(error){msg("historyMessage","Could not load history: "+error.message,"error");return}(data||[]).forEach(item=>{let tr=document.createElement("tr");[item.action,item.action_by,new Date(item.action_at).toLocaleString(),item.remarks||""].forEach(v=>{let td=document.createElement("td");td.textContent=v??"";tr.appendChild(td)});tb.appendChild(tr)});msg("historyMessage",data.length?data.length+" history record(s).":"No approval or reopening history yet.","muted")}
+function updatePeriodActions(){const draft=!!period&&period.status==="draft";$("saveButton").disabled=!draft;$("approveButton").disabled=!draft;$("reopenButton").disabled=!period||period.status!=="finalized";$("approvalRemarks").disabled=!period;$("periodStatus").textContent=period?`${period.collection_year}/${String(period.collection_month).padStart(2,"0")} — ${String(period.status).toUpperCase()}`:""}
+async function approveMonth(){if(!period||period.status!=="draft")return;if(!confirm("Approve and finalize this month? The month will become read-only."))return;const saved=await saveMonth();if(!saved)return;const {error}=await db.rpc("approve_collection_period",{p_period_id:period.id,p_remarks:$("approvalRemarks").value.trim()||null});if(error){msg("collectionMessage","Approval failed: "+error.message,"error");return}msg("collectionMessage","Month approved and finalized successfully.","success");await loadMonth()}
+async function reopenMonth(){if(!period||period.status!=="finalized")return;if(!confirm("Reopen this finalized month? It will become editable again and the action will be recorded."))return;const {error}=await db.rpc("reopen_collection_period",{p_period_id:period.id,p_remarks:$("approvalRemarks").value.trim()||null});if(error){msg("collectionMessage","Reopening failed: "+error.message,"error");return}msg("collectionMessage","Month reopened successfully. Changes can now be saved.","success");await loadMonth()}
 async function openApp(session){$("loginCard").classList.add("hidden");$("app").classList.remove("hidden");$("userEmail").textContent=session.user.email||"";showView("dashboard");await loadDashboardCounts()}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginButton").disabled=true;msg("loginMessage","Signing in...");let {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});$("loginButton").disabled=false;if(error){msg("loginMessage",error.message,"error");return}await openApp(data.session)});
 $("logoutButton").addEventListener("click",async()=>{await db.auth.signOut();$("app").classList.add("hidden");$("loginCard").classList.remove("hidden");$("password").value=""});
-function showView(view){const isMembers=view==="members",isCollection=view==="collection";$("dashboardSection").classList.toggle("hidden",isMembers||isCollection);$("membersSection").classList.toggle("hidden",!isMembers);$("collectionSection").classList.toggle("hidden",!isCollection);$("membersNav").classList.toggle("active",isMembers);$("membersNav").classList.toggle("secondary",!isMembers);$("collectionNav").classList.toggle("active",isCollection);$("collectionNav").classList.toggle("secondary",!isCollection)}
-async function openMembers(){showView("members");if(!membersLoaded)await loadMembers()}
-async function openCollection(){showView("collection");if(!membersLoaded)await loadMembers()}
-async function addMember(e){e.preventDefault();const name=$("newMemberName").value.trim();if(!name){msg("memberMessage","Please enter the member's full name.","error");return}const button=$("saveMemberButton");button.disabled=true;button.textContent="Saving...";if(!membersLoaded)await loadMembers();if(!membersLoaded){button.disabled=false;button.textContent="Save Member";return}let max=0;members.forEach(m=>{const match=(m.member_code||"").match(/^KAE-(\d+)$/i);if(match)max=Math.max(max,Number(match[1]))});const code="KAE-"+String(max+1).padStart(3,"0");const {error}=await db.from("members").insert({member_code:code,full_name:name,status:"active"});button.disabled=false;button.textContent="Save Member";if(error){msg("memberMessage","Could not add member: "+error.message,"error");return}$("newMemberName").value="";$("addMemberPanel").classList.add("hidden");await loadMembers();await loadDashboardCounts();msg("memberMessage","New member added successfully: "+code,"success");showToast("New member added: "+code)}
+function showView(view){const im=view==="members",ic=view==="collection";$("dashboardSection").classList.toggle("hidden",im||ic);$("membersSection").classList.toggle("hidden",!im);$("collectionSection").classList.toggle("hidden",!ic);$("membersNav").classList.toggle("active",im);$("membersNav").classList.toggle("secondary",!im);$("collectionNav").classList.toggle("active",ic);$("collectionNav").classList.toggle("secondary",!ic)}
+async function openMembers(){showView("members");if(!membersLoaded)await loadMembers()}async function openCollection(){showView("collection");if(!membersLoaded)await loadMembers()}
+async function addMember(e){e.preventDefault();const name=$("newMemberName").value.trim(),joinedOn=$("newMemberJoinDate").value;if(!name){msg("memberMessage","Please enter the member's full name.","error");return}if(!joinedOn){msg("memberMessage","Please enter the member's joining date.","error");return}if(joinedOn>localDateString()){msg("memberMessage","Joining date cannot be in the future.","error");return}const button=$("saveMemberButton");button.disabled=true;button.textContent="Saving...";if(!membersLoaded)await loadMembers();if(!membersLoaded){button.disabled=false;button.textContent="Save Member";return}let max=0;members.forEach(m=>{const match=(m.member_code||"").match(/^KAE-(\d+)$/i);if(match)max=Math.max(max,Number(match[1]))});const code="KAE-"+String(max+1).padStart(3,"0");const {error}=await db.from("members").insert({member_code:code,full_name:name,status:"active",joined_on:joinedOn});button.disabled=false;button.textContent="Save Member";if(error){msg("memberMessage","Could not add member: "+error.message,"error");return}$("newMemberName").value="";$("newMemberJoinDate").value=localDateString();$("addMemberPanel").classList.add("hidden");await loadMembers();await loadDashboardCounts();msg("memberMessage","New member added successfully: "+code,"success");showToast("New member added: "+code)}
 async function deactivateMember(member){if(member.status!=="active")return;if(!confirm("Deactivate "+member.member_code+" — "+member.full_name+"? This will not delete the member or any historical collection records."))return;const {error}=await db.from("members").update({status:"inactive",deactivated_at:new Date().toISOString()}).eq("id",member.id).eq("status","active");if(error){msg("memberMessage","Could not deactivate member: "+error.message,"error");return}await loadMembers();await loadDashboardCounts();msg("memberMessage",member.member_code+" has been deactivated. Historical records have been preserved.","success");showToast(member.member_code+" deactivated; history preserved.")}
-
-async function deleteMember(member,button){
- const match=(member.member_code||"").match(/^KAE-(\d+)$/i);
- if(!match||Number(match[1])<105){
-  msg("memberMessage","The original KAE-001 to KAE-104 member records are protected from permanent deletion.","error");return;
- }
- if(button)button.disabled=true;
- msg("memberMessage","Checking collection history for "+member.member_code+"...");
- const {data:history,error:historyError}=await db.from("collection_records").select("id").eq("member_id",member.id).limit(1);
- if(historyError){
-  if(button)button.disabled=false;
-  msg("memberMessage","Could not verify collection history. The member was not deleted: "+historyError.message,"error");return;
- }
- if(history&&history.length>0){
-  if(button)button.disabled=false;
-  msg("memberMessage","Deletion blocked: "+member.member_code+" has collection history. Deactivate the member instead; historical records are preserved.","error");return;
- }
- const confirmed=confirm("PERMANENTLY DELETE "+member.member_code+" — "+member.full_name+"?\n\nNo monthly collection records were found. This action cannot be undone.");
- if(!confirmed){
-  if(button)button.disabled=false;
-  msg("memberMessage","Deletion cancelled.");return;
- }
- const {data:deleted,error}=await db.from("members").delete().eq("id",member.id).select("id");
- if(error){
-  if(button)button.disabled=false;
-  msg("memberMessage","Could not delete member. Another linked record may exist: "+error.message,"error");return;
- }
- if(!deleted||deleted.length===0){
-  if(button)button.disabled=false;
-  msg("memberMessage","No member was deleted. Refresh the register and try again.","error");return;
- }
- await loadMembers();
- await loadDashboardCounts();
- msg("memberMessage",member.member_code+" — "+member.full_name+" was permanently deleted. No collection history was found.","success");
- showToast(member.member_code+" permanently deleted; no collection history existed.");
-}
+async function deleteMember(member,button){const match=(member.member_code||"").match(/^KAE-(\d+)$/i);if(!match||Number(match[1])<105){msg("memberMessage","The original KAE-001 to KAE-104 member records are protected from permanent deletion.","error");return}if(button)button.disabled=true;msg("memberMessage","Checking collection history for "+member.member_code+"...");const {data:history,error:historyError}=await db.from("collection_records").select("id").eq("member_id",member.id).limit(1);if(historyError){if(button)button.disabled=false;msg("memberMessage","Could not verify collection history. The member was not deleted: "+historyError.message,"error");return}if(history&&history.length>0){if(button)button.disabled=false;msg("memberMessage","Deletion blocked: "+member.member_code+" has collection history. Deactivate the member instead; historical records are preserved.","error");return}const confirmed=confirm("PERMANENTLY DELETE "+member.member_code+" — "+member.full_name+"?\n\nNo monthly collection records were found. This action cannot be undone.");if(!confirmed){if(button)button.disabled=false;msg("memberMessage","Deletion cancelled.");return}const {data:deleted,error}=await db.from("members").delete().eq("id",member.id).select("id");if(error){if(button)button.disabled=false;msg("memberMessage","Could not delete member. Another linked record may exist: "+error.message,"error");return}if(!deleted||deleted.length===0){if(button)button.disabled=false;msg("memberMessage","No member was deleted. Refresh the register and try again.","error");return}await loadMembers();await loadDashboardCounts();msg("memberMessage",member.member_code+" — "+member.full_name+" was permanently deleted. No collection history was found.","success");showToast(member.member_code+" permanently deleted; no collection history existed.")}
 $("membersNav").addEventListener("click",openMembers);$("collectionNav").addEventListener("click",openCollection);
-$("addMemberButton").addEventListener("click",()=>{$("addMemberPanel").classList.toggle("hidden");if(!$ ("addMemberPanel").classList.contains("hidden"))$("newMemberName").focus()});
-$("cancelAddMemberButton").addEventListener("click",()=>{$("addMemberPanel").classList.add("hidden");$("newMemberName").value=""});
-$("addMemberForm").addEventListener("submit",addMember);
-$("refreshButton").addEventListener("click",loadMembers);$("memberSearch").addEventListener("input",renderMembers);$("loadButton").addEventListener("click",loadMonth);$("saveButton").addEventListener("click",saveMonth);$("approveButton").addEventListener("click",approveMonth);$("reopenButton").addEventListener("click",reopenMonth);
-(function init(){let names=["January","February","March","April","May","June","July","August","September","October","November","December"];names.forEach((n,i)=>{let o=document.createElement("option");o.value=i+1;o.textContent=n;$("month").appendChild(o)});let d=new Date();$("month").value=d.getMonth()+1;$("year").value=d.getFullYear();db.auth.getSession().then(({data,error})=>{if(error)msg("loginMessage",error.message,"error");else if(data.session)openApp(data.session)})})();
+$("addMemberButton").addEventListener("click",()=>{$("addMemberPanel").classList.toggle("hidden");if(!$ ("addMemberPanel").classList.contains("hidden")){$("newMemberJoinDate").value=localDateString();$("newMemberName").focus()}});
+$("cancelAddMemberButton").addEventListener("click",()=>{$("addMemberPanel").classList.add("hidden");$("newMemberName").value="";$("newMemberJoinDate").value=localDateString()});
+$("addMemberForm").addEventListener("submit",addMember);$("refreshButton").addEventListener("click",loadMembers);$("memberSearch").addEventListener("input",renderMembers);$("loadButton").addEventListener("click",loadMonth);$("saveButton").addEventListener("click",saveMonth);$("approveButton").addEventListener("click",approveMonth);$("reopenButton").addEventListener("click",reopenMonth);
+(function init(){let names=["January","February","March","April","May","June","July","August","September","October","November","December"];names.forEach((n,i)=>{let o=document.createElement("option");o.value=i+1;o.textContent=n;$("month").appendChild(o)});let d=new Date();$("month").value=d.getMonth()+1;$("year").value=d.getFullYear();$("newMemberJoinDate").value=localDateString();db.auth.getSession().then(({data,error})=>{if(error)msg("loginMessage",error.message,"error");else if(data.session)openApp(data.session)})})();
 </script></body></html>

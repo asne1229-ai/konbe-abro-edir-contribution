@@ -32,6 +32,12 @@ const SUPABASE_KEY="sb_publishable_pfOfWQyDEgNTXZzEV0YJ_A_BSX0TFqI";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY),$=id=>document.getElementById(id);
 let members=[],period=null,records=[],editable=false;
 const msg=(id,s,c="")=>{$(id).textContent=s;$(id).className=c};
+function showToast(message){
+ let toast=$("appToast");
+ if(!toast){toast=document.createElement("div");toast.id="appToast";toast.setAttribute("role","status");toast.setAttribute("aria-live","polite");toast.style.cssText="position:fixed;right:20px;bottom:20px;z-index:99999;max-width:min(520px,calc(100vw - 40px));padding:14px 18px;background:#e8f6ed;color:#14532d;border:1px solid #86c79b;border-radius:10px;box-shadow:0 4px 18px #0002;font-weight:600;";document.body.appendChild(toast)}
+ toast.textContent=message;toast.style.display="block";
+ clearTimeout(window.appToastTimer);window.appToastTimer=setTimeout(()=>{toast.style.display="none"},6000);
+}
 const money=n=>"ETB "+Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2});
 const num=v=>{let n=Number(v);return Number.isFinite(n)&&n>=0?n:0};
 async function loadMembers(){
@@ -76,6 +82,7 @@ async function saveMonth(){
  b.disabled=false;b.textContent="Save draft collection";
  if(error){msg("collectionMessage","Save failed: "+error.message,"error");return false}
  msg("collectionMessage","Draft saved for "+payload.length+" active members. It has not been approved or finalized.","success");
+ showToast("Draft saved successfully for "+payload.length+" active members. It has not been approved or finalized.");
  let rr=await db.from("collection_records").select("*").eq("period_id",period.id);if(!rr.error)records=rr.data||[];return true;
 }
 async function loadApprovalHistory(){

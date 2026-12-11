@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Konbe Abro Edir - Monthly Contribution</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,sans-serif;background:#f3f5f8;color:#202b3c}
+    header{background:#173b60;color:white;padding:20px}
+    header h2{margin:0 0 6px}
+    main{max-width:1050px;margin:25px auto;padding:0 15px}
+    .card{background:white;padding:22px;border-radius:12px;margin-bottom:18px;box-shadow:0 2px 9px #0000000c}
+    input,button{padding:12px;border:1px solid #ccd3dc;border-radius:7px;font-size:15px}
+    input{width:100%;margin:7px 0 14px}
+    button{background:#1765a5;color:white;border:0;cursor:pointer}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .secondary{background:#64748b}
+    .hidden{display:none}
+    .muted{color:#64748b}
+    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+    .stat{background:#eef5fb;padding:17px;border-radius:9px}
+    .stat strong{display:block;font-size:25px;margin-top:8px}
+    table{width:100%;border-collapse:collapse}
+    th,td{text-align:left;padding:11px;border-bottom:1px solid #e5e9ef}
+    th{background:#f7f9fb}
+    .table-wrap{overflow-x:auto}
+    .error{color:#b42318}
+    .success{color:#168044}
+    .topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    @media(max-width:600px){main{margin:12px auto}.card{padding:15px}}
+  </style>
+</head>
+<body>
+<header>
+  <h2>Konbe Abro Edir</h2>
+  <div>Monthly Contribution Management</div>
+</header>
+
+<main>
+  <section id="loginCard" class="card">
+    <h2>Sign in</h2>
+    <p class="muted">Use your authorized Edir account.</p>
+    <form id="loginForm">
+      <label>Email address</label>
+      <input id="email" type="email" required autocomplete="username">
+      <label>Password</label>
+      <input id="password" type="password" required autocomplete="current-password">
+      <button type="submit" id="loginButton">Sign in</button>
+    </form>
+    <p id="loginMessage" role="status"></p>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="card topline">
+      <div>
+        <strong>Dashboard</strong>
+        <div class="muted" id="userEmail"></div>
+      </div>
+      <button class="secondary" id="logoutButton">Sign out</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat">Total members<strong id="totalMembers">0</strong></div>
+      <div class="stat">Active members<strong id="activeMembers">0</strong></div>
+      <div class="stat">Inactive members<strong id="inactiveMembers">0</strong></div>
+      <div class="stat">Monthly contribution<strong>ETB 200</strong></div>
+    </div>
+
+    <section class="card">
+      <div class="topline">
+        <div>
+          <h2>Member Register</h2>
+          <p class="muted">Registered members and their membership IDs.</p>
+        </div>
+        <button id="refreshButton">Refresh</button>
+      </div>
+      <input id="memberSearch" type="search" placeholder="Search by member ID or full name">
+      <p id="memberMessage" role="status"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>No.</th><th>Member ID</th><th>Full Name</th><th>Status</th></tr>
+          </thead>
+          <tbody id="memberRows">
+            <tr><td colspan="4">Loading members...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Monthly Collections</h2>
+      <p class="muted">Next development step: record monthly contributions, penalties, registration fees and other payments; review totals and finalize each month.</p>
+      <p>Standard monthly contribution: <strong>ETB 200 per member</strong>.</p>
+    </section>
+  </section>
+</main>
+
+<script>
+  // Supabase project connection
+  const SUPABASE_URL = "https://zpgpibqyghpimavupbpw.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_JhsDv8cDN4ULwZBJklhGAA_FNEeo7J6";
+
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const $ = id => document.getElementById(id);
+  let members = [];
+
+  function showMessage(id, message, type = "") {
+    const el = $(id);
+    el.textContent = message;
+    el.className = type;
+  }
+
+  async function loadMembers() {
+    showMessage("memberMessage", "Loading member register...");
+    const { data, error } = await db
+      .from("members")
+      .select("member_code, full_name, status")
+      .order("member_code");
+
+    if (error) {
+      showMessage("memberMessage", "Could not load members: " + error.message, "error");
+      return;
+    }
+
+    members = data || [];
+    $("totalMembers").textContent = members.length;
+    $("activeMembers").textContent = members.filter(m => m.status === "active").length;
+    $("inactiveMembers").textContent = members.filter(m => m.status === "inactive").length;
+    showMessage("memberMessage", members.length + " member records loaded.", "success");
+    renderMembers();
+  }
+
+  function renderMembers() {
+    const search = $("memberSearch").value.trim().toLowerCase();
+    const filtered = members.filter(m =>
+      (m.member_code || "").toLowerCase().includes(search) ||
+      (m.full_name || "").toLowerCase().includes(search)
+    );
+
+    const tbody = $("memberRows");
+    tbody.replaceChildren();
+
+    if (!filtered.length) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 4;
+      td.textContent = "No matching members found.";
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    filtered.forEach((member, index) => {
+      const tr = document.createElement("tr");
+      [String(index + 1), member.member_code, member.full_name,
+       member.status === "active" ? "Active" : "Inactive"].forEach(value => {
+        const td = document.createElement("td");
+        td.textContent = value || "";
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function openApp(session) {
+    $("loginCard").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    $("userEmail").textContent = session.user.email || "";
+    await loadMembers();
+  }
+
+  $("loginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    $("loginButton").disabled = true;
+    showMessage("loginMessage", "Signing in...");
+
+    const { data, error } = await db.auth.signInWithPassword({
+      email: $("email").value.trim(),
+      password: $("password").value
+    });
+
+    $("loginButton").disabled = false;
+
+    if (error) {
+      showMessage("loginMessage", error.message, "error");
+      return;
+    }
+
+    await openApp(data.session);
+  });
+
+  $("logoutButton").addEventListener("click", async () => {
+    await db.auth.signOut();
+    $("app").classList.add("hidden");
+    $("loginCard").classList.remove("hidden");
+    $("password").value = "";
+    showMessage("loginMessage", "You have signed out.");
+  });
+
+  $("refreshButton").addEventListener("click", loadMembers);
+  $("memberSearch").addEventListener("input", renderMembers);
+
+  async function start() {
+    const { data, error } = await db.auth.getSession();
+    if (error) {
+      showMessage("loginMessage", error.message, "error");
+      return;
+    }
+    if (data.session) await openApp(data.session);
+  }
+
+  start();
+</script>
+</body>
+</html>

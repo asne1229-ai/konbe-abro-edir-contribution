@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:#f3f5f8;color:#202b3c;font:15px Arial,sans-serif}
 header{background:#173b60;color:#fff;padding:18px 20px}
-main{max-width:1500px;margin:20px auto;padding:0 14px}
+main{max-width:1900px;margin:20px auto;padding:0 18px}
 .card{background:#fff;padding:18px;border-radius:12px;margin-bottom:15px}
 .hidden{display:none!important}
 input,select,button{padding:9px;border:1px solid #ccd3dc;border-radius:7px;font-size:14px}
@@ -107,6 +107,7 @@ input[type=number]{width:105px}
 #dashboardSection>.page-title{position:sticky;top:0;z-index:30;background:#fff;padding:12px 0;box-shadow:0 3px 5px -5px #334155}
 .top:has(.page-title){position:sticky;top:0;z-index:30;background:#fff;padding:12px 0;box-shadow:0 3px 5px -5px #334155}
 
+@media(min-width:1500px){main{padding:0 24px}.card{padding:22px}}
 @media(max-width:600px){
   main{margin:10px auto}
   .card{padding:12px}
@@ -260,6 +261,8 @@ input[type=number]{width:105px}
         <div class="stat">Total cash received<strong id="cashTotal">ETB 0</strong></div>
       </div>
 
+      <input id="collectionSearch" type="search" placeholder="Search member ID or name" style="width:100%;max-width:420px;margin:8px 0">
+
       <p class="notice">Monthly dues show previous outstanding arrears separately from the selected month's due. The total monthly due is available for one receipt. Monthly contributions must be full ETB 200 units and are allocated to the oldest unpaid months first. Record assessed penalty, registration and other dues where applicable.</p>
 
       <p class="monthly-group-note">
@@ -387,6 +390,8 @@ input[type=number]{width:105px}
       <div class="stat">Unapplied credit<strong>ETB 0</strong></div>
     </div>
 
+    <input id="arrearsSearch" type="search" placeholder="Search member ID or name" style="width:100%;max-width:420px;margin:8px 0">
+
     <div class="table-wrap" style="margin-top:14px">
       <table>
         <thead>
@@ -397,7 +402,7 @@ input[type=number]{width:105px}
             <th>Unpaid months</th>
             <th>Outstanding balance</th>
             <th>Oldest unpaid month</th>
-            <th>Last payment</th>
+            <th>Last month settled</th>
           </tr>
         </thead>
         <tbody id="arrearsRows"></tbody>
@@ -417,6 +422,8 @@ input[type=number]{width:105px}
     <p class="notice">This creates pending review records only. It does not deactivate members or cancel obligations.</p>
     <p id="committeeMessage" class="muted"></p>
 
+    <input id="committeeSearch" type="search" placeholder="Search member ID or name" style="width:100%;max-width:420px;margin:8px 0">
+
     <div class="table-wrap">
       <table>
         <thead>
@@ -425,7 +432,7 @@ input[type=number]{width:105px}
             <th>Review date</th>
             <th>Missed months</th>
             <th>Outstanding balance</th>
-            <th>Last payment</th>
+            <th>Last payment date</th>
             <th>Status</th>
             <th>Decision / action</th>
           </tr>
@@ -671,6 +678,7 @@ async function loadMonth(){
     await loadPeriodRecords();
     await loadPeriodPayments();
     $('collectionDate').value=period.collection_date||localDateString();
+    $('collectionDate').disabled=period.status!=='draft';
     $('periodStatus').textContent=`${monthName(y,m)} — ${period.status.toUpperCase()}`;
     $('periodStatus').className='muted '+(period.status==='open'?'status-open':period.status==='closed'?'status-closed':'');
     $('openPeriodButton').disabled=period.status!=='draft';
@@ -768,8 +776,10 @@ function updateCollectionStats(){
 function renderCollection(){
   let tb=$('collectionRows');
   tb.replaceChildren();
+  let search=($('collectionSearch')?.value||'').toLowerCase().trim();
   members.forEach((m,i)=>{
     if(m.status!=='active')return;
+    if(search&&!(m.member_code+' '+m.full_name).toLowerCase().includes(search))return;
     let rec=getRecord(m.id),
     lim=receiptLimits.get(m.id)||{previousArrears:0,currentMonth:0,monthly:0,penalty:0,registration:0,other:0},
     tr=document.createElement('tr');
@@ -943,8 +953,15 @@ async function openPeriod(){
     {label:'Open month',value:true}
   ]);
   if(!ok)return;
+  let collectionDate=$('collectionDate').value;
+  if(!collectionDate||collectionDate>localDateString()){
+    msg('collectionMessage','Set a valid collection date that is not in the future before opening the month.','error');
+    return;
+  }
   let b=$('openPeriodButton');
   b.disabled=true;
+  let savedDate=await db.from('collection_periods').update({collection_date:collectionDate}).eq('id',period.id).eq('status','draft');
+  if(savedDate.error){b.disabled=false;msg('collectionMessage','Could not save collection date: '+savedDate.error.message,'error');return;}
   let {error}=await db.rpc('open_collection_period',{p_period_id:period.id});
   if(error){
     b.disabled=false;
@@ -1145,7 +1162,8 @@ async function loadArrears(){
 function renderArrears(){
   let tb=$('arrearsRows');
   tb.replaceChildren();
-  arrearsData.filter(x=>Number(x.outstanding_months||0)>0).sort((a,b)=>Number(b.outstanding_balance||0)-Number(a.outstanding_balance||0)).forEach(x=>{
+  let q=($('arrearsSearch')?.value||'').toLowerCase().trim();
+  arrearsData.filter(x=>Number(x.outstanding_months||0)>0&&[x.member_code,x.full_name].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>Number(b.outstanding_balance||0)-Number(a.outstanding_balance||0)).forEach(x=>{
     let tr=document.createElement('tr'),oldest=x.oldest_outstanding_month||'—';
     if(/^\d{4}-\d{2}/.test(String(oldest))){
       let [y,m]=String(oldest).slice(0,7).split('-');
@@ -1188,7 +1206,8 @@ async function loadCommitteeReviews(){
 function renderCommittee(){
   let tb=$('committeeRows');
   tb.replaceChildren();
-  reviewData.forEach(r=>{
+  let q=($('committeeSearch')?.value||'').toLowerCase().trim();
+  [...reviewData].sort((a,b)=>{let ma=members.find(x=>x.id===a.member_id)||{},mb=members.find(x=>x.id===b.member_id)||{};return String(ma.member_code||'').localeCompare(String(mb.member_code||''),undefined,{numeric:true});}).filter(r=>{let m=members.find(x=>x.id===r.member_id)||{};return [m.member_code,m.full_name].some(v=>String(v||'').toLowerCase().includes(q));}).forEach(r=>{
     let m=members.find(x=>x.id===r.member_id)||{},tr=document.createElement('tr');
     [`${m.member_code||'Unknown'} — ${m.full_name||''}`,displayDate(r.review_date),r.missed_months,money(r.outstanding_balance),displayDate(r.last_payment_date),r.status].forEach(v=>{
       let td=document.createElement('td');
@@ -1216,6 +1235,11 @@ async function recordDecision(r,s,inp,b){
     await notify('Select a decision.','warning');
     return;
   }
+  if(s.value==='Other committee decision'&&!inp.value.trim()){
+    await notify('Remarks are required for Other committee decision.','warning');
+    inp.focus();
+    return;
+  }
   if(!await showModal('Confirm decision','Record this committee decision?',[
     {label:'Cancel',kind:'secondary',value:false},
     {label:'Record decision',value:true}
@@ -1227,7 +1251,9 @@ async function recordDecision(r,s,inp,b){
     msg('committeeMessage',error.message,'error');
     return;
   }
+  let y=window.scrollY;
   await loadCommitteeReviews();
+  window.scrollTo(0,y);
 }
 
 function showView(v){
@@ -1314,6 +1340,9 @@ $('cancelAddMemberButton').onclick=()=>{
 $('addMemberForm').onsubmit=addMember;
 $('refreshButton').onclick=loadMembers;
 $('memberSearch').oninput=renderMembers;
+$('collectionSearch').oninput=renderCollection;
+$('arrearsSearch').oninput=renderArrears;
+$('committeeSearch').oninput=renderCommittee;
 $('loadButton').onclick=loadMonth;
 $('openPeriodButton').onclick=openPeriod;
 $('closePeriodButton').onclick=closePeriod;

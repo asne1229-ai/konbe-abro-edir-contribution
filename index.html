@@ -1289,14 +1289,25 @@ function renderArrears(){
 async function generateReviews(){
   let b=$('generateReviewsButton');
   b.disabled=true;
-  let {error}=await db.rpc('generate_committee_reviews');
-  b.disabled=false;
-  if(error){
-    msg('committeeMessage',error.message,'error');
-    return;
+  try{
+    let {data,error}=await db.rpc('generate_committee_reviews');
+    if(error){
+      msg('committeeMessage',error.message,'error');
+      return;
+    }
+    await loadCommitteeReviews();
+    if(Number(data||0)>0){
+      msg('committeeMessage',data+' new pending committee review(s) created.','success');
+    }else if(reviewData.length>0){
+      msg('committeeMessage','Review check completed. No new reviews were needed; '+reviewData.length+' existing review record(s) remain.','success');
+    }else{
+      msg('committeeMessage','Review check completed. No members currently meet the three-consecutive-missed-month requirement.','success');
+    }
+  }catch(e){
+    msg('committeeMessage',e.message||'Unable to check for committee reviews.','error');
+  }finally{
+    b.disabled=false;
   }
-  await loadCommitteeReviews();
-  msg('committeeMessage','Review check completed.','success');
 }
 
 async function loadCommitteeReviews(){

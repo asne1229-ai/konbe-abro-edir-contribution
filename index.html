@@ -234,8 +234,8 @@ input[type=number]{width:105px}
         <label>Year</label>
         <input id="year" type="number" min="2020" max="2100" style="width:115px">
       </div>
-      <div class="field">
-        <label>Collection date</label>
+      <div id="collectionDateField" class="field hidden">
+        <label>Collection date <span class="required">*</span></label>
         <input id="collectionDate" type="date">
       </div>
       <button id="loadButton">Load month</button>
@@ -669,13 +669,14 @@ async function loadMonth(){
   try{
     await loadPeriodRecords();
     await loadPeriodPayments();
-    $('collectionDate').value=period.collection_date||localDateString();
+    $('collectionDateField').classList.toggle('hidden',period.status!=='draft');
+    $('collectionDate').value=period.collection_date||'';
     $('collectionDate').disabled=period.status!=='draft';
     const transactionOpen=period.status==='open'&&!period.correction_locked;
     const frozen=period.status==='open'&&period.correction_locked;
     $('periodStatus').textContent=`${monthName(y,m)} — ${frozen?'OPEN · FROZEN FOR CORRECTION':period.status.toUpperCase()}${period.collection_date?' · Collection date: '+displayDate(period.collection_date):''}`;
     $('periodStatus').className='muted '+(transactionOpen?'status-open':period.status==='closed'?'status-closed':'');
-    $('openPeriodButton').disabled=period.status!=='draft';
+    $('openPeriodButton').disabled=period.status!=='draft'||!$('collectionDate').value;
     $('closePeriodButton').disabled=!transactionOpen;
     $('reopenPeriodButton').disabled=period.status!=='closed';
     await loadReceiptLimits();
@@ -1363,6 +1364,9 @@ $('addMemberForm').onsubmit=addMember;
 $('refreshButton').onclick=loadMembers;
 $('memberSearch').oninput=renderMembers;
 $('loadButton').onclick=loadMonth;
+$('collectionDate').onchange=()=>{
+  if(period&&period.status==='draft')$('openPeriodButton').disabled=!$('collectionDate').value;
+};
 $('openPeriodButton').onclick=openPeriod;
 $('closePeriodButton').onclick=closePeriod;
 $('reopenPeriodButton').onclick=reopenPeriod;
@@ -1384,7 +1388,7 @@ $('generateReviewsButton').onclick=generateReviews;
   $('month').value=d.getMonth()+1;
   $('year').value=d.getFullYear();
   $('newMemberJoinDate').value=localDateString();
-  $('collectionDate').value=localDateString();
+  $('collectionDate').value='';
   db.auth.getSession().then(({data,error})=>{
     if(error)msg('loginMessage',error.message,'error');
     else if(data.session)openApp(data.session);

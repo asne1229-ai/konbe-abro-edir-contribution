@@ -420,10 +420,19 @@ input[type=number]{width:105px}
         <h2 class="page-title">Committee Review</h2>
         <p class="muted">Identify members with at least three consecutive missed applicable months and record the decision.</p>
       </div>
-      <button id="generateReviewsButton">Check for reviews</button>
+      <div class="controls">
+        <label for="committeeStatusFilter">Show</label>
+        <select id="committeeStatusFilter">
+          <option value="pending">Pending reviews</option>
+          <option value="decided">Decided – awaiting settlement</option>
+          <option value="resolved">Resolved history</option>
+          <option value="all">All review history</option>
+        </select>
+        <button id="generateReviewsButton">Check for reviews</button>
+      </div>
     </div>
 
-    <p class="notice">This creates pending review records only. It does not deactivate members or cancel obligations.</p>
+    <p class="notice">Pending reviews require attention. Decided cases remain active until all outstanding monthly contributions are settled. Resolved cases stay in the member's permanent default history.</p>
     <p id="committeeMessage" class="muted"></p>
 
     <div class="table-wrap">
@@ -432,10 +441,12 @@ input[type=number]{width:105px}
           <tr>
             <th>Member</th>
             <th>Review date</th>
+            <th>Default period</th>
             <th>Missed months</th>
             <th>Outstanding balance</th>
             <th>Last payment</th>
             <th>Status</th>
+            <th>Resolved date</th>
             <th>Decision / action</th>
           </tr>
         </thead>
@@ -1321,7 +1332,7 @@ async function generateReviews(){
 
 async function loadCommitteeReviews(){
   if(!membersLoaded)await loadMembers();
-  let {data,error}=await db.from('committee_reviews').select('id,member_id,review_date,missed_months,outstanding_balance,last_payment_date,status,decision,decision_date,remarks').order('review_date',{ascending:false}).limit(500);
+  let {data,error}=await db.from('committee_reviews').select('id,member_id,review_date,default_start_year,default_start_month,default_end_year,default_end_month,missed_months,outstanding_balance,last_payment_date,status,decision,decision_date,resolved_at,remarks').order('review_date',{ascending:false}).limit(500);
   if(error){
     msg('committeeMessage',error.message,'error');
     return;
@@ -1338,9 +1349,26 @@ async function loadCommitteeReviews(){
 function renderCommittee(){
   let tb=$('committeeRows');
   tb.replaceChildren();
-  reviewData.forEach(r=>{
+  const filter=$('committeeStatusFilter')?.value||'pending';
+  const visible=reviewData.filter(r=>filter==='all'||r.status===filter);
+  visible.forEach(r=>{
     let m=members.find(x=>x.id===r.member_id)||{},tr=document.createElement('tr');
-    [`${m.member_code||'Unknown'} — ${m.full_name||''}`,displayDate(r.review_date),r.missed_months,money(r.outstanding_balance),displayDate(r.last_payment_date),r.status].forEach(v=>{
+    let defaultPeriod='—';
+    if(r.default_start_year&&r.default_start_month&&r.default_end_year&&r.default_end_month){
+      const first=monthName(Number(r.default_start_year),Number(r.default_start_month));
+      const last=monthName(Number(r.default_end_year),Number(r.default_end_month));
+      defaultPeriod=first===last?first:first+' – '+last;
+    }
+    [
+      `${m.member_code||'Unknown'} — ${m.full_name||''}`,
+      displayDate(r.review_date),
+      defaultPeriod,
+      r.missed_months,
+      money(r.outstanding_balance),
+      displayDate(r.last_payment_date),
+      r.status==='resolved'?'Resolved':r.status==='decided'?'Decided':'Pending',
+      displayDate(r.resolved_at),
+    ].forEach(v=>{
       let td=document.createElement('td');
       td.textContent=v??'';
       tr.appendChild(td);
@@ -1355,12 +1383,22 @@ function renderCommittee(){
       b.textContent='Record decision';
       b.onclick=()=>recordDecision(r,s,inp,b);
       td.append(s,inp,b);
-    }else td.textContent=(r.decision||'Decision recorded')+(r.remarks?' — '+r.remarks:'');
+    }else{
+      td.textContent=(r.decision||'Decision recorded')+(r.remarks?' — '+r.remarks:'');
+    }
     tr.appendChild(td);
     tb.appendChild(tr);
   });
+  if(!visible.length){
+    let tr=document.createElement('tr'),td=document.createElement('td');
+    td.colSpan=9;
+    td.textContent=filter==='pending'?'No pending committee reviews.':
+      filter==='decided'?'No decided cases awaiting settlement.':
+      filter==='resolved'?'No resolved default history yet.':'No committee review records.';
+    tr.appendChild(td);
+    tb.appendChild(tr);
+  }
 }
-
 async function recordDecision(r,s,inp,b){
   if(!s.value){
     await notify('Select a decision.','warning');
@@ -1485,6 +1523,7 @@ $('paymentMonthFilter').onchange=loadPayments;
 $('paymentYearFilter').onchange=loadPayments;
 $('refreshArrearsButton').onclick=loadArrears;
 $('generateReviewsButton').onclick=generateReviews;
+$('committeeStatusFilter').onchange=renderCommittee;
 
 attachEthDatePicker('newMemberJoinDate','newMemberJoinDateCalendar');
 attachEthDatePicker('collectionDate','collectionDateCalendar');

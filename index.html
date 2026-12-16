@@ -1340,7 +1340,8 @@ async function loadCommitteeReviews(){
   reviewData=(data||[]).sort((a,b)=>{
     const codeA=members.find(m=>m.id===a.member_id)?.member_code||'',
     codeB=members.find(m=>m.id===b.member_id)?.member_code||'';
-    return codeA.localeCompare(codeB,undefined,{numeric:true,sensitivity:'base'});
+    const byCode=codeA.localeCompare(codeB,undefined,{numeric:true,sensitivity:'base'});
+    return byCode||String(b.review_date).localeCompare(String(a.review_date));
   });
   renderCommittee();
   msg('committeeMessage',reviewData.length+' review record(s) loaded.');

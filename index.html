@@ -126,11 +126,86 @@ input[type=number]{width:105px}
   .nav button{flex:1;min-width:105px}
 }
 </style>
+<style>
+/* Refreshed visual system */
+:root{--navy:#173b36;--navy2:#214d45;--teal:#2e7565;--gold:#c69b4b;--ink:#24332f;--muted:#71807a;--line:#e4ebe6;--paper:#f4f7f4;--white:#fff}
+body{background:var(--paper);color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:14px;line-height:1.5}
+.brand-header{background:linear-gradient(112deg,#173b36,#28584d);color:white;padding:18px clamp(16px,4vw,56px);display:flex;align-items:center;justify-content:space-between;gap:20px;box-shadow:0 5px 18px #163b3524}
+.brand-lockup{display:flex;align-items:center;gap:15px}.brand-mark{width:62px;height:62px;border-radius:18px;background:#ffffff15;color:#f1d69c;display:grid;place-items:center;border:1px solid #ffffff2b}.brand-mark svg{width:54px;height:54px}
+.brand-am{font-size:clamp(21px,3vw,29px);font-weight:800;letter-spacing:.2px}.brand-en{font-size:11px;letter-spacing:2.1px;font-weight:700;color:#e5c98d;margin-top:2px}.brand-sub{font-size:12px;color:#d5e2dc;margin-top:2px}.brand-tag{font-size:10px;letter-spacing:1.8px;border:1px solid #ffffff4a;border-radius:30px;padding:8px 13px;color:#e8d6ae}
+main{max-width:1600px;margin:25px auto;padding:0 clamp(12px,2vw,28px)}
+.card{background:var(--white);padding:22px;border:1px solid var(--line);border-radius:16px;margin-bottom:18px;box-shadow:0 4px 18px #193c3010}
+#app>.card.top{padding:13px 18px;box-shadow:none;align-items:center}
+#userEmail{font-size:12px;margin-top:2px}
+button{background:var(--teal);color:#fff;border:1px solid transparent;border-radius:9px;padding:10px 15px;font-weight:650;transition:background .15s,transform .15s}
+button:hover:not(:disabled){background:var(--navy2);transform:translateY(-1px)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #c9a65d66;outline-offset:2px}
+.secondary{background:#edf3ef;color:#35554a;border-color:#dce7e0}.secondary:hover:not(:disabled){background:#e0ebe4;color:#23463a}
+.danger{background:#b84c45}.success-btn{background:#267b5a}
+input,select{border:1px solid #d5dfd8;border-radius:9px;padding:10px 12px;background:white;color:var(--ink)}
+input:focus,select:focus{border-color:#7da99a}
+.field label{font-size:12px;font-weight:700;color:#5d7067}
+.muted{color:var(--muted)}.notice{background:#fff8e9;border:1px solid #f0dfb8;padding:12px 15px;border-radius:10px;color:#765c28}
+.nav{gap:7px;margin:16px 0 18px;padding:7px;background:#e9efea;border-radius:13px}
+.nav button{min-width:0;flex:1;padding:10px 12px;background:transparent;color:#53685e;border:0;font-size:12px}
+.nav button:hover:not(:disabled){background:#dce8df;color:#244c40;transform:none}
+.nav button.active{background:var(--navy);color:white;outline:0;box-shadow:0 3px 8px #173b3628}
+.dashboard-page{margin-bottom:20px}
+.dashboard-welcome{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;min-height:205px;padding:30px clamp(20px,4vw,46px);border-radius:18px;background:linear-gradient(115deg,#173b36,#2d6657);color:#fff}
+.dashboard-welcome h1{font-size:32px;margin:5px 0 3px;letter-spacing:-.7px}.dashboard-welcome p{color:#d6e5dd;margin:0}.dashboard-welcome p span{color:#d4b775;padding:0 5px}
+.eyebrow,.section-kicker{font-size:10px;letter-spacing:2px;font-weight:800;color:#d7bd84}
+.welcome-emblem{width:170px;height:145px;display:grid;place-items:center;color:#e8cc91;opacity:.95}.welcome-emblem svg{width:100%;height:100%}
+.dashboard-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:16px 0}
+.dashboard-stats .stat{background:white;border:1px solid var(--line);border-radius:14px;padding:17px 19px;box-shadow:0 3px 12px #193c3009}
+.dashboard-stats .stat span{font-size:12px;color:#687970;font-weight:650}.dashboard-stats .stat strong{font-size:29px;line-height:1.2;margin:7px 0 2px;color:#244a3f}.dashboard-stats .stat small{font-size:11px;color:#91a098}
+.dashboard-stats .stat-accent{background:#f8f2e6;border-color:#eee1c6}.dashboard-stats .stat-accent strong{color:#8b692e}
+.dashboard-lower{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(260px,1fr);gap:16px}
+.dashboard-panel,.dashboard-side{background:white;border:1px solid var(--line);border-radius:15px;padding:21px}
+.dashboard-panel .section-kicker,.dashboard-side .section-kicker{color:#9b7a3d}
+.dashboard-panel h3,.dashboard-side h3{font-size:18px;margin:5px 0 15px;color:#29483e}
+.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.quick-link{display:flex;align-items:center;gap:11px;text-align:left;background:#f7faf7;border:1px solid #e7eee8;color:#304c41;padding:12px;border-radius:11px;min-height:68px}
+.quick-link:hover:not(:disabled){background:#edf5ef;color:#21483a;border-color:#cbded0}
+.quick-link>span:nth-child(2){display:flex;flex-direction:column;gap:2px;flex:1}.quick-link b{font-size:12px}.quick-link small{font-size:10px;font-weight:400;color:#829087}.quick-link i{font-style:normal;font-size:22px;color:#9a7b43}
+.quick-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#e7efe8;color:#2e6958;font-size:18px}
+.dashboard-side{background:#f9faf7}.dashboard-side h3{margin-bottom:8px}.dashboard-side p{font-size:12px;color:#718078;line-height:1.7}.identity-divider{height:1px;background:#e4e9e1;margin:15px 0}
+.identity-line{display:flex;flex-direction:column;gap:2px;margin:10px 0}.identity-line span{font-size:10px;color:#87948b}.identity-line b{font-size:12px;color:#365347}
+.page-title{font-size:21px;font-weight:750;color:#29483e;scroll-margin-top:8px}
+.top:has(.page-title){position:static;background:transparent;padding:0;box-shadow:none}
+.stats{gap:11px}.stat{background:#f5f8f5;border:1px solid #e8eee9;border-radius:11px;padding:13px;color:#64766c}.stat strong{color:#2c5144;font-size:21px}
+.panel{background:#f7faf7;border:1px solid var(--line)}
+.table-wrap{border:1px solid var(--line);border-radius:11px;max-height:68vh}
+table{min-width:800px}th{background:#f0f5f1;color:#52685d;font-size:11px;text-transform:uppercase;letter-spacing:.35px}td{font-size:12px;color:#40554a}th,td{padding:11px 10px;border-bottom:1px solid #e9efea}
+tbody tr:hover{background:#f8fbf8}
+.pill{background:#edf4ee;color:#476356}.small{font-size:11px}
+#loginCard{max-width:430px;margin:7vh auto;padding:28px}
+#loginCard h2{color:#29483e}
+#loginForm input{width:100%}
+.modal{border-radius:16px;padding:25px}.modal h3{color:#29483e}
+.eth-calendar{border-color:var(--line);border-radius:13px;box-shadow:0 14px 40px #203a3026}
+@media(max-width:850px){.dashboard-lower{grid-template-columns:1fr}.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.nav{overflow-x:auto;flex-wrap:nowrap}.nav button{flex:0 0 auto}.brand-tag{display:none}}
+@media(max-width:560px){.brand-header{padding:13px 15px}.brand-mark{width:50px;height:50px}.brand-mark svg{width:44px;height:44px}.brand-am{font-size:20px}.brand-en{font-size:9px;letter-spacing:1.3px}.brand-sub{font-size:10px}.dashboard-welcome{min-height:165px;padding:22px}.dashboard-welcome h1{font-size:26px}.welcome-emblem{width:95px;height:100px;opacity:.65}.dashboard-stats{gap:8px}.dashboard-stats .stat{padding:12px}.dashboard-stats .stat strong{font-size:24px}.quick-grid{grid-template-columns:1fr}.card{padding:14px}.nav button{padding:9px 11px}}
+</style>
 </head>
 <body>
-<header>
-  <h2 style="margin:0 0 5px">Konbe Abro Adeg Edir Contribution</h2>
-  Monthly Contribution Management
+<header class="brand-header">
+  <div class="brand-lockup">
+    <div class="brand-mark" aria-label="Elephant logo">
+      <svg viewBox="0 0 96 96" role="img" aria-hidden="true">
+        <path d="M17 52c0-19 13-33 34-33 18 0 30 11 30 27v13c0 5-3 9-8 9h-4V54c0-5-3-8-8-8s-8 3-8 8v19H39V57c0-5-3-8-8-8s-8 3-8 8v16h-7V52Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M70 42c8 2 13 8 13 17 0 8-5 13-12 13-5 0-8-3-8-8 0-4 3-7 7-7" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+        <path d="M24 39c-7 1-11 7-11 14 0 6 3 10 8 12M37 22l-2-8M57 21l3-8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="66" cy="34" r="2.8" fill="currentColor"/>
+        <path d="M43 73v9m19-9v9M36 82h13m7 0h13" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="brand-copy">
+      <div class="brand-am">ኮንቤ አብሮ አደግ እድር</div>
+      <div class="brand-en">KONBE ABRO ADEG EDIR</div>
+      <div class="brand-sub">Member Contribution Management</div>
+    </div>
+  </div>
+  <div class="brand-tag">EDIR MANAGEMENT</div>
 </header>
 
 <main>
@@ -162,13 +237,6 @@ input[type=number]{width:105px}
     <button id="logoutButton" class="secondary">Sign out</button>
   </div>
 
-  <div class="stats">
-    <div class="stat">Total members<strong id="totalMembers">0</strong></div>
-    <div class="stat">Active members<strong id="activeMembers">0</strong></div>
-    <div class="stat">Inactive members<strong id="inactiveMembers">0</strong></div>
-    <div class="stat">Monthly contribution<strong>ETB 200</strong></div>
-  </div>
-
   <nav class="nav">
     <button id="dashboardNav" class="active">Dashboard</button>
     <button id="membersNav" class="secondary">Members</button>
@@ -180,10 +248,52 @@ input[type=number]{width:105px}
     <button id="auditNav" class="secondary">Audit Trail</button>
   </nav>
 
-  <section id="dashboardSection" class="card">
-    <h2 class="page-title">Dashboard</h2>
-    <p class="muted">Open a monthly collection period, record each member's cash payment individually, issue a receipt immediately, and review arrears.</p>
-    <p class="notice">Each approved member payment creates its own official receipt. Unpaid obligations remain outstanding when a month is closed.</p>
+  <section id="dashboardSection" class="dashboard-page">
+    <div class="dashboard-welcome">
+      <div>
+        <div class="eyebrow">EDIR OVERVIEW</div>
+        <h1>Dashboard</h1>
+        <p>ኮንቤ አብሮ አደግ እድር <span>·</span> Community, responsibility and mutual support.</p>
+      </div>
+      <div class="welcome-emblem" aria-hidden="true">
+        <svg viewBox="0 0 180 150">
+          <path d="M28 88c0-35 24-61 62-61 34 0 57 21 57 51v22c0 9-6 15-15 15h-8V92c0-9-6-15-15-15S94 83 94 92v30H68V96c0-9-6-15-15-15S38 87 38 96v26H28V88Z" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M133 69c16 4 25 16 25 32 0 15-9 25-22 25-9 0-15-6-15-15 0-8 5-13 13-13" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+          <path d="M43 64c-12 2-20 13-20 25 0 10 5 17 14 21M70 30l-4-14M111 29l5-14" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="127" cy="53" r="4" fill="currentColor"/>
+          <path d="M77 122v13m29-13v13m-37 0h20m9 0h20" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+    <div class="stats dashboard-stats">
+      <div class="stat"><span>Total members</span><strong id="totalMembers">0</strong><small>Registered members</small></div>
+      <div class="stat"><span>Active members</span><strong id="activeMembers">0</strong><small>Currently active</small></div>
+      <div class="stat"><span>Inactive members</span><strong id="inactiveMembers">0</strong><small>Retained in the register</small></div>
+      <div class="stat stat-accent"><span>Monthly contribution</span><strong>ETB 200</strong><small>Standard monthly amount</small></div>
+    </div>
+    <div class="dashboard-lower">
+      <div class="dashboard-panel">
+        <div class="section-kicker">WORKSPACE</div>
+        <h3>Manage the Edir</h3>
+        <div class="quick-grid">
+          <button class="quick-link" data-view="collection"><span class="quick-icon">₿</span><span><b>Monthly Collection</b><small>Prepare and finalize a collection batch</small></span><i>›</i></button>
+          <button class="quick-link" data-view="members"><span class="quick-icon">♙</span><span><b>Member Register</b><small>View and maintain member records</small></span><i>›</i></button>
+          <button class="quick-link" data-view="payments"><span class="quick-icon">▤</span><span><b>Payment Register</b><small>Find official receipts and reversals</small></span><i>›</i></button>
+          <button class="quick-link" data-view="arrears"><span class="quick-icon">◷</span><span><b>Arrears</b><small>Review outstanding contributions</small></span><i>›</i></button>
+          <button class="quick-link" data-view="committee"><span class="quick-icon">◎</span><span><b>Committee Review</b><small>Review consecutive missed months</small></span><i>›</i></button>
+          <button class="quick-link" data-view="reports"><span class="quick-icon">▥</span><span><b>Reports</b><small>Generate and export reports</small></span><i>›</i></button>
+        </div>
+      </div>
+      <aside class="dashboard-side">
+        <div class="section-kicker">EDIR IDENTITY</div>
+        <h3>ኩንቢ · Strength in togetherness</h3>
+        <p>The elephant emblem represents strength, memory and unity. Its trunk is the defining feature of the mark.</p>
+        <div class="identity-divider"></div>
+        <div class="identity-line"><span>Official name</span><b>ኮንቤ አብሮ አደግ እድር</b></div>
+        <div class="identity-line"><span>English name</span><b>Konbe Abro Adeg Edir</b></div>
+        <div class="identity-line"><span>Standard monthly contribution</span><b>ETB 200</b></div>
+      </aside>
+    </div>
   </section>
 
   <section id="membersSection" class="card hidden">
@@ -236,7 +346,7 @@ input[type=number]{width:105px}
     <div class="top">
       <div>
         <h2 class="page-title">Monthly Collection</h2>
-        <p class="muted">Open a month once, prepare member cash entries, then finalize the batch to issue official receipts.</p>
+        <p class="muted">Prepare member assessments and cash entries, then finalize the batch.</p>
       </div>
       <b>Monthly contribution: ETB 200</b>
     </div>
@@ -331,7 +441,7 @@ input[type=number]{width:105px}
     <div class="top">
       <div>
         <h2 class="page-title">Payment Register</h2>
-        <p class="muted">Official receipts. Reversals preserve the original receipt and restore outstanding balances.</p>
+        <p class="muted">Search official receipts and review any reversals.</p>
       </div>
       <b>Cash only</b>
     </div>
@@ -384,7 +494,7 @@ input[type=number]{width:105px}
     <div class="top">
       <div>
         <h2 class="page-title">Arrears Summary</h2>
-        <p class="muted">Outstanding monthly contribution obligations in opened or closed months.</p>
+        <p class="muted">Outstanding contributions from finalized collection months.</p>
       </div>
       <button id="refreshArrearsButton">Refresh arrears</button>
     </div>
@@ -434,7 +544,7 @@ input[type=number]{width:105px}
     <div class="top">
       <div>
         <h2 class="page-title">Committee Review</h2>
-        <p class="muted">Identify members with at least three consecutive missed applicable months and record the decision.</p>
+        <p class="muted">Members flagged after three consecutive missed applicable months.</p>
       </div>
       <div class="controls">
         <label for="committeeStatusFilter">Show</label>
@@ -1618,6 +1728,22 @@ $('logoutButton').onclick=async()=>{
   $('password').value='';
   membersLoaded=false;
 };
+
+document.querySelectorAll('.quick-link[data-view]').forEach(button=>button.addEventListener('click',async()=>{
+  const view=button.dataset.view;
+  showView(view);
+  if(view==='members'&&!membersLoaded)await loadMembers();
+  if(view==='collection'){
+    if(!membersLoaded)await loadMembers();
+    const {data}=await db.from('collection_periods').select('collection_year,collection_month').eq('status','draft').order('collection_year',{ascending:true}).order('collection_month',{ascending:true}).limit(1).maybeSingle();
+    if(data){$('year').value=data.collection_year;$('month').value=String(data.collection_month);}
+  }
+  if(view==='payments'){if(!membersLoaded)await loadMembers();await loadPayments();}
+  if(view==='arrears')await loadArrears();
+  if(view==='committee')await loadCommitteeReviews();
+  if(view==='reports'){if(!membersLoaded)await loadMembers();populateReportMembers();}
+  if(view==='audit'){if(!membersLoaded)await loadMembers();await loadAuditTrail();}
+}));
 
 $('dashboardNav').onclick=()=>showView('dashboard');
 $('membersNav').onclick=async()=>{

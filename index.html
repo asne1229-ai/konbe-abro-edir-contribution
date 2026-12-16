@@ -1338,6 +1338,9 @@ function renderReport(){
  let h=$('reportHead');h.replaceChildren();let hr=document.createElement('tr');currentReport.headers.forEach(x=>{let th=document.createElement('th');th.textContent=x;hr.appendChild(th);});h.appendChild(hr);
  let b=$('reportRows');b.replaceChildren();currentReport.rows.forEach(r=>{let tr=document.createElement('tr');r.forEach(v=>{let td=document.createElement('td');td.textContent=v??'';tr.appendChild(td);});b.appendChild(tr);});
  if(!currentReport.rows.length){let tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=currentReport.headers.length||1;td.textContent='No records found for the selected criteria.';tr.appendChild(td);b.appendChild(tr);}
+ const hasData=currentReport.rows.length>0;
+ $('exportCsvButton').disabled=!hasData;
+ $('exportPdfButton').disabled=!hasData;
  $('reportOutput').classList.remove('hidden');
 }
 async function runReport(){
@@ -1362,15 +1365,20 @@ async function runReport(){
    if(memberId)q=q.eq('member_id',memberId);let res=await q;if(res.error)throw res.error;let rs=res.data||[];
    currentReport={title:'Committee Default / Review History',subtitle:$('reportFrom').value+' to '+$('reportTo').value+(memberId?' — '+(mm.get(memberId)?.full_name||'Selected member'):' — All members'),headers:['Member ID','Member name','Review date','Default period','Missed months','Outstanding balance','Last payment','Status','Resolved date','Decision','Remarks'],rows:rs.map(r=>{let m=mm.get(r.member_id)||{},a=r.default_start_year&&r.default_start_month?monthName(r.default_start_year,r.default_start_month):'—',b=r.default_end_year&&r.default_end_month?monthName(r.default_end_year,r.default_end_month):'—';return [m.member_code||'',m.full_name||'',displayDate(r.review_date),a===b?a:a+' – '+b,r.missed_months,money(r.outstanding_balance),displayDate(r.last_payment_date),r.status,displayDate(r.resolved_at),r.decision||'',r.remarks||''];}),stats:[['Review records',String(rs.length)],['Pending',String(rs.filter(x=>x.status==='pending').length)],['Decided',String(rs.filter(x=>x.status==='decided').length)],['Resolved',String(rs.filter(x=>x.status==='resolved').length)]]};
   }
-  renderReport();msg('reportMessage','Report generated successfully.','success');
+  renderReport();
+  if(currentReport.rows.length){
+    msg('reportMessage','Report generated successfully.','success');
+  }else{
+    msg('reportMessage','No data available for the selected criteria.','');
+  }
  }catch(e){msg('reportMessage','Could not generate report: '+(e.message||e),'error');}finally{btn.disabled=false;}
 }
 function exportReportCsv(){
- if(!currentReport.headers.length)return;let quote=v=>'"'+String(v??'').replaceAll('"','""')+'"',lines=[currentReport.headers,...currentReport.rows].map(r=>r.map(quote).join(',')),blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ if(!currentReport.headers.length||!currentReport.rows.length)return;let quote=v=>'"'+String(v??'').replaceAll('"','""')+'"',lines=[currentReport.headers,...currentReport.rows].map(r=>r.map(quote).join(',')),blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=(currentReport.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'edir-report')+'.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
 function exportReportPdf(){
- if(!currentReport.headers.length)return;let w=window.open('','_blank');if(!w){notify('Please allow pop-ups to print or save the report as PDF.','warning');return;}
+ if(!currentReport.headers.length||!currentReport.rows.length)return;let w=window.open('','_blank');if(!w){notify('Please allow pop-ups to print or save the report as PDF.','warning');return;}
  let esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  let stats=currentReport.stats.map(x=>'<div class="stat"><b>'+esc(x[0])+'</b><strong>'+esc(x[1])+'</strong></div>').join(''),th=currentReport.headers.map(x=>'<th>'+esc(x)+'</th>').join(''),rows=currentReport.rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('');
  let html='<!doctype html><html><head><meta charset="utf-8"><title>'+esc(currentReport.title)+'</title><style>body{font:12px Arial,sans-serif;color:#222;padding:20px}h1{font-size:20px}.muted{color:#555}.stats{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}.stat{border:1px solid #ddd;padding:10px;min-width:120px}.stat strong{display:block;font-size:16px;margin-top:5px}table{border-collapse:collapse;width:100%;font-size:10px}th,td{border:1px solid #ccc;padding:6px;text-align:left}th{background:#eee}@media print{@page{size:landscape;margin:12mm}}</style></head><body><h1>'+esc(currentReport.title)+'</h1><p class="muted">'+esc(currentReport.subtitle)+'</p><div class="stats">'+stats+'</div><table><thead><tr>'+th+'</tr></thead><tbody>'+(rows||'<tr><td colspan="'+currentReport.headers.length+'">No records found.</td></tr>')+'</tbody></table><script>window.onload=function(){window.print();};<\\/script></body></html>';

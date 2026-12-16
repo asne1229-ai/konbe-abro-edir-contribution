@@ -234,7 +234,7 @@ input[type=number]{width:105px}
     <div class="top">
       <div>
         <h2 class="page-title">Monthly Collection</h2>
-        <p class="muted">Open a month once, then record cash payments member by member.</p>
+        <p class="muted">Open a month once, prepare member cash entries, then finalize the batch to issue official receipts.</p>
       </div>
       <b>Monthly contribution: ETB 200</b>
     </div>
@@ -274,7 +274,7 @@ input[type=number]{width:105px}
         <div class="stat"><span id="totalCashLabel">Total cash received</span><strong id="cashTotal">ETB 0</strong></div>
       </div>
 
-      <p class="notice">Monthly dues show previous outstanding arrears separately from the selected month's due. The total monthly due is available for one receipt. Monthly contributions must be full ETB 200 units and are allocated to the oldest unpaid months first. Record assessed penalty, registration and other dues where applicable.</p>
+      <p class="notice">Monthly dues show previous outstanding arrears separately from the selected month's due. Each paying member receives one official receipt when the batch is finalized. Monthly contributions must be full ETB 200 units and are allocated to the oldest unpaid months first. Record assessed penalty, registration and other dues where applicable.</p>
 
       <div class="controls" style="margin:12px 0">
         <button id="saveBatchDraftButton" class="secondary" disabled>Save draft</button>
@@ -835,26 +835,6 @@ function rowValues(tr){
   };
 }
 
-async function saveAssessment(member,tr){
-  let v=rowValues(tr);
-  if(v.other>0&&!v.note)throw new Error('Enter a description for the assessed other amount.');
-  let payload={
-    period_id:period.id,
-    member_id:member.id,
-    member_name_snapshot:member.full_name,
-    monthly_paid:false,
-    penalty_amount:v.penalty,
-    registration_amount:v.registration,
-    other_amount:v.other,
-    other_note:v.note||null
-  };
-  let {data,error}=await db.from('collection_records').upsert(payload,{onConflict:'period_id,member_id'}).select('*').single();
-  if(error)throw error;
-  records=records.filter(x=>x.member_id!==member.id);
-  records.push(data);
-  return v;
-}
-
 function memberEligibleForPeriod(member){
   if(!period||member.status!=='active')return false;
   const joined=member.joined_on?ethCollectionPeriodParts(member.joined_on):[2019,1],
@@ -1021,94 +1001,6 @@ async function saveBatchDraft(){
   updateBatchControls();
   await notify('Draft saved. No official receipts were issued and arrears have not changed.');
   return true;
-}
-
-async function nextReceiptNumber(date){
-  let prefix='KAE-'+date.replaceAll('-','')+'-';
-  let {data,error}=await db.from('member_payments').select('receipt_number').like('receipt_number',prefix+'%');
-  if(error)throw error;
-  let max=0;
-  (data||[]).forEach(x=>{
-    let n=Number(String(x.receipt_number).slice(prefix.length));
-    if(Number.isInteger(n))max=Math.max(max,n);
-  });
-  if(max>=999)throw new Error('Daily receipt sequence has reached 999.');
-  return prefix+String(max+1).padStart(3,'0');
-}
-
-async function approveMemberPayment(member,tr,button){
-  if(!periodCanAcceptTransactions())return;
-  let v=rowValues(tr),total=v.monthly+v.cashPenalty+v.cashRegistration+v.cashOther;
-  if(total<=0){
-    await notify('Enter at least one cash receipt component.','warning');
-    return;
-  }
-  if(v.monthly%200!==0){
-    await notify('Monthly contribution must be in full ETB 200 units.','warning');
-    return;
-  }
-  if(v.cashOther>0&&!v.cashNote){
-    await notify('Enter a description for the other cash amount.','warning');
-    return;
-  }
-  let lim=receiptLimits.get(member.id)||{monthly:0,penalty:0,registration:0,other:0};
-  if(v.monthly>lim.monthly){
-    await notify(`Monthly cash exceeds eligible outstanding contributions. Available: ${money(lim.monthly)}`,'warning');
-    return;
-  }
-  let ok=await showModal('Confirm member payment',`Member: ${member.member_code} — ${member.full_name}
-Previous monthly arrears: ${money(lim.previousArrears)}
-Current month due: ${money(lim.currentMonth)}
-Total monthly due: ${money(lim.monthly)}
-Monthly cash received: ${money(v.monthly)}
-Penalty: ${money(v.cashPenalty)}
-Registration: ${money(v.cashRegistration)}
-Other: ${money(v.cashOther)}
-TOTAL CASH: ${money(total)}
-
-Approve this payment and issue its official receipt?`,[
-    {label:'Cancel',kind:'secondary',value:false},
-    {label:'Approve payment',kind:'primary',value:true}]);
-  if(!ok)return;
-  button.disabled=true;
-  try{
-    await saveAssessment(member,tr);
-    const updatedLimits=await getLimits(member.id);
-    if(v.cashPenalty>updatedLimits.penalty||v.cashRegistration>updatedLimits.registration||v.cashOther>updatedLimits.other){
-      throw new Error(`Cash entered exceeds assessed unpaid dues. Available penalty: ${money(updatedLimits.penalty)}; registration: ${money(updatedLimits.registration)}; other: ${money(updatedLimits.other)}.`);
-    }
-    let paymentDate=period?.collection_date||localDateString();
-    if(paymentDate>localDateString())throw new Error('Payment date cannot be in the future.');
-    let receipt=await nextReceiptNumber(paymentDate);
-    let {data,error}=await db.rpc('record_member_receipt',{
-      p_member_id:member.id,
-      p_receipt_number:receipt,
-      p_payment_date:paymentDate,
-      p_payment_method:'cash',
-      p_payment_reference:null,
-      p_monthly_contribution_amount:v.monthly,
-      p_penalty_amount:v.cashPenalty,
-      p_registration_amount:v.cashRegistration,
-      p_other_amount:v.cashOther,
-      p_other_note:v.cashNote||null,
-      p_collection_period_id:period.id
-    });
-    if(error)throw error;
-    let result=Array.isArray(data)?data[0]:data;
-    await loadPeriodPayments();
-    await loadReceiptLimits();
-    renderCollection();
-    await Promise.all([loadPayments(),loadArrears()]);
-    await showModal('Receipt issued',`Receipt number: ${receipt}
-Member: ${member.member_code} — ${member.full_name}
-Amount received: ${money(result?.total_received??total)}
-Monthly contribution allocated: ${money(result?.monthly_allocated??v.monthly)}
-Unapplied amount: ${money(result?.unapplied_amount??0)}`);
-  }catch(e){
-    await notify('Payment was not completed: '+errText(e),'error');
-  }finally{
-    button.disabled=!periodCanAcceptTransactions();
-  }
 }
 
 async function openPeriod(){

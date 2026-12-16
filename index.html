@@ -455,20 +455,20 @@ function localDateString(d=new Date()){
 const ETH_MONTHS=['መስከረም (Meskerem)','ጥቅምት (Tikimt)','ኅዳር (Hidar)','ታኅሣሥ (Tahsas)','ጥር (Tir)','የካቲት (Yekatit)','መጋቢት (Megabit)','ሚያዝያ (Miyazya)','ግንቦት (Ginbot)','ሰኔ (Sene)','ሐምሌ (Hamle)','ነሐሴ (Nehase)','ጳጉሜን (Pagume)'];
 function ethYearStart(y){
   let d=new Date(Date.UTC(2026,8,11)),cy=2019;
-  while(cy<y){d.setUTCDate(d.getUTCDate()+(cy%4===0?366:365));cy++;}
-  while(cy>y){cy--;d.setUTCDate(d.getUTCDate()-(cy%4===0?366:365));}
+  while(cy<y){d.setUTCDate(d.getUTCDate()+(cy%4===3?366:365));cy++;}
+  while(cy>y){cy--;d.setUTCDate(d.getUTCDate()-(cy%4===3?366:365));}
   return d;
 }
 function ethParts(iso){
   let p=String(iso).slice(0,10).split('-').map(Number),d=new Date(Date.UTC(p[0],p[1]-1,p[2]));
   let y=2019,start=ethYearStart(y);
-  while(d>=new Date(start.getTime()+(y%4===0?366:365)*86400000)){start.setUTCDate(start.getUTCDate()+(y%4===0?366:365));y++;}
+  while(d>=new Date(start.getTime()+(y%4===3?366:365)*86400000)){start.setUTCDate(start.getUTCDate()+(y%4===3?366:365));y++;}
   while(d<start){y--;start=ethYearStart(y);}
   let days=Math.floor((d-start)/86400000);
   return [y,Math.floor(days/30)+1,days%30+1];
 }
 function ethToGregorian(y,m,day=1){
-  let maxDay=m===13?(y%4===0?6:5):30;
+  let maxDay=m===13?(y%4===3?6:5):30;
   if(m<1||m>13||day<1||day>maxDay)throw new Error('Invalid Ethiopian date.');
   let d=ethYearStart(y);d.setUTCDate(d.getUTCDate()+(m-1)*30+day-1);
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;

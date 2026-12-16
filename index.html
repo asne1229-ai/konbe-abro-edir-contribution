@@ -176,6 +176,7 @@ input[type=number]{width:105px}
     <button id="paymentsNav" class="secondary">Payment Register</button>
     <button id="arrearsNav" class="secondary">Arrears</button>
     <button id="committeeNav" class="secondary">Committee Review</button>
+    <button id="reportsNav" class="secondary">Reports</button>
   </nav>
 
   <section id="dashboardSection" class="card">
@@ -412,6 +413,20 @@ input[type=number]{width:105px}
         <tbody id="arrearsRows"></tbody>
       </table>
     </div>
+  </section>
+
+  <section id="reportsSection" class="card hidden">
+    <div class="top"><div><h2 class="page-title">Reports &amp; Export</h2><p class="muted">Prepare collection, member history, arrears and committee review reports.</p></div></div>
+    <div class="card panel"><div class="controls">
+      <div class="field"><label>Report type</label><select id="reportType"><option value="collections">Monthly collection summary</option><option value="member">Member contribution / payment history</option><option value="arrears">Outstanding contributions / arrears</option><option value="committee">Committee default / review history</option></select></div>
+      <div class="field"><label>From (Ethiopian date)</label><div class="date-picker-wrap"><input id="reportFrom" type="text" readonly placeholder="Choose start date"><button type="button" class="calendar-trigger" id="reportFromCalendar" aria-label="Choose report start date">▦</button></div></div>
+      <div class="field"><label>To (Ethiopian date)</label><div class="date-picker-wrap"><input id="reportTo" type="text" readonly placeholder="Choose end date"><button type="button" class="calendar-trigger" id="reportToCalendar" aria-label="Choose report end date">▦</button></div></div>
+      <div class="field" id="reportMemberField"><label>Member (optional)</label><select id="reportMember"><option value="">All members</option></select></div>
+      <button id="runReportButton">Generate report</button>
+    </div><p class="muted small" id="reportFilterNote">Date range applies to receipt dates. Only recorded receipts are included in collection totals.</p></div>
+    <p id="reportMessage" class="muted"></p>
+    <div id="reportOutput" class="hidden"><div class="top" style="margin:10px 0"><div><h3 id="reportTitle" style="margin:0">Report</h3><p id="reportSubtitle" class="muted small"></p></div><div class="controls"><button id="exportCsvButton">Export for Excel (CSV)</button><button id="exportPdfButton" class="secondary">Export PDF / Print</button></div></div>
+    <div class="stats" id="reportStats"></div><div class="table-wrap" style="margin-top:12px"><table style="min-width:900px"><thead id="reportHead"></thead><tbody id="reportRows"></tbody></table></div></div>
   </section>
 
   <section id="committeeSection" class="card hidden">
@@ -1306,6 +1321,62 @@ function renderArrears(){
   });
 }
 
+
+let currentReport={title:'',subtitle:'',headers:[],rows:[],stats:[]};
+function populateReportMembers(){
+ const sel=$('reportMember'),keep=sel.value;sel.replaceChildren(new Option('All members',''));
+ members.slice().sort((a,b)=>String(a.member_code).localeCompare(String(b.member_code),undefined,{numeric:true})).forEach(m=>sel.add(new Option(m.member_code+' — '+m.full_name,m.id)));
+ sel.value=keep;
+}
+function updateReportFilters(){
+ const snap=$('reportType').value==='arrears';$('reportFrom').disabled=snap;$('reportTo').disabled=snap;$('reportFromCalendar').disabled=snap;$('reportToCalendar').disabled=snap;$('reportMemberField').classList.toggle('hidden',snap);
+ $('reportFilterNote').textContent=snap?'Arrears is a current snapshot as of the report generation date; the date range does not apply.':'Date range applies to receipt dates or review dates, depending on the report.';
+}
+function renderReport(){
+ $('reportTitle').textContent=currentReport.title;$('reportSubtitle').textContent=currentReport.subtitle;$('reportStats').replaceChildren();
+ currentReport.stats.forEach(x=>{let d=document.createElement('div');d.className='stat';d.textContent=x[0];let st=document.createElement('strong');st.textContent=x[1];d.appendChild(st);$('reportStats').appendChild(d);});
+ let h=$('reportHead');h.replaceChildren();let hr=document.createElement('tr');currentReport.headers.forEach(x=>{let th=document.createElement('th');th.textContent=x;hr.appendChild(th);});h.appendChild(hr);
+ let b=$('reportRows');b.replaceChildren();currentReport.rows.forEach(r=>{let tr=document.createElement('tr');r.forEach(v=>{let td=document.createElement('td');td.textContent=v??'';tr.appendChild(td);});b.appendChild(tr);});
+ if(!currentReport.rows.length){let tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=currentReport.headers.length||1;td.textContent='No records found for the selected criteria.';tr.appendChild(td);b.appendChild(tr);}
+ $('reportOutput').classList.remove('hidden');
+}
+async function runReport(){
+ let btn=$('runReportButton');btn.disabled=true;$('reportOutput').classList.add('hidden');
+ try{
+  if(!membersLoaded)await loadMembers();
+  let type=$('reportType').value,memberId=$('reportMember').value,from='',to='';
+  if(type!=='arrears'){from=parseEthDate($('reportFrom').value);to=parseEthDate($('reportTo').value);if(!from||!to||from>to){msg('reportMessage','Choose a valid Ethiopian date range.','error');return;}}
+  let mm=new Map(members.map(m=>[m.id,m]));
+  if(type==='collections'||type==='member'){
+   let q=db.from('member_payments').select('id,member_id,collection_period_id,receipt_number,payment_date,amount_received,monthly_contribution_amount,penalty_amount,registration_amount,other_amount,other_note,status').gte('payment_date',from).lte('payment_date',to).order('payment_date',{ascending:true}).limit(5000);
+   if(type==='collections')q=q.eq('status','recorded');if(memberId)q=q.eq('member_id',memberId);
+   let res=await q;if(res.error)throw res.error;let ps=res.data||[],ids=[...new Set(ps.map(p=>p.collection_period_id).filter(Boolean))],pm=new Map();
+   if(ids.length){let z=await db.from('collection_periods').select('id,collection_year,collection_month').in('id',ids);if(z.error)throw z.error;(z.data||[]).forEach(p=>pm.set(p.id,monthName(p.collection_year,p.collection_month)));}
+   let sum=k=>ps.filter(p=>p.status==='recorded').reduce((a,p)=>a+Number(p[k]||0),0);
+   currentReport={title:type==='collections'?'Monthly Collection Summary':'Member Contribution / Payment History',subtitle:$('reportFrom').value+' to '+$('reportTo').value+(memberId?' — '+(mm.get(memberId)?.full_name||'Selected member'):' — All members'),headers:['Receipt date','Collection month','Receipt number','Member ID','Member name','Status','Monthly contribution','Penalty','Registration','Other','Total received','Other description'],rows:ps.map(p=>{let m=mm.get(p.member_id)||{};return [displayDate(p.payment_date),pm.get(p.collection_period_id)||'—',p.receipt_number,m.member_code||'',m.full_name||'Unknown',p.status,money(p.monthly_contribution_amount),money(p.penalty_amount),money(p.registration_amount),money(p.other_amount),money(p.amount_received),p.other_note||''];}),stats:[['Receipts',String(ps.length)],['Recorded cash received',money(sum('amount_received'))],['Monthly contributions',money(sum('monthly_contribution_amount'))],['Penalties',money(sum('penalty_amount'))],['Registration',money(sum('registration_amount'))],['Other',money(sum('other_amount'))]]};
+  }else if(type==='arrears'){
+   let res=await db.rpc('get_member_arrears_summary');if(res.error)throw res.error;let ar=(res.data||[]).filter(x=>Number(x.outstanding_months||0)>0);
+   currentReport={title:'Outstanding Contributions / Arrears',subtitle:'Current snapshot as of '+displayDate(localDateString()),headers:['Member ID','Member name','Status','Unpaid months','Outstanding balance','Oldest unpaid month'],rows:ar.map(x=>{let m=mm.get(x.member_id)||{},o=x.oldest_outstanding_month||'—';if(/^\\d{4}-\\d{2}/.test(String(o))){let ep=ethParts(o);o=monthName(ep[0],ep[1]);}return [m.member_code||x.member_code||'',m.full_name||x.full_name||'',m.status||x.member_status||'',x.outstanding_months,money(x.outstanding_balance),o];}),stats:[['Members with arrears',String(ar.length)],['Outstanding months',String(ar.reduce((a,x)=>a+Number(x.outstanding_months||0),0))],['Outstanding balance',money(ar.reduce((a,x)=>a+Number(x.outstanding_balance||0),0))]]};
+  }else{
+   let q=db.from('committee_reviews').select('member_id,review_date,default_start_year,default_start_month,default_end_year,default_end_month,missed_months,outstanding_balance,last_payment_date,status,resolved_at,decision,decision_date,remarks').gte('review_date',from).lte('review_date',to).order('review_date',{ascending:true}).limit(5000);
+   if(memberId)q=q.eq('member_id',memberId);let res=await q;if(res.error)throw res.error;let rs=res.data||[];
+   currentReport={title:'Committee Default / Review History',subtitle:$('reportFrom').value+' to '+$('reportTo').value+(memberId?' — '+(mm.get(memberId)?.full_name||'Selected member'):' — All members'),headers:['Member ID','Member name','Review date','Default period','Missed months','Outstanding balance','Last payment','Status','Resolved date','Decision','Remarks'],rows:rs.map(r=>{let m=mm.get(r.member_id)||{},a=r.default_start_year&&r.default_start_month?monthName(r.default_start_year,r.default_start_month):'—',b=r.default_end_year&&r.default_end_month?monthName(r.default_end_year,r.default_end_month):'—';return [m.member_code||'',m.full_name||'',displayDate(r.review_date),a===b?a:a+' – '+b,r.missed_months,money(r.outstanding_balance),displayDate(r.last_payment_date),r.status,displayDate(r.resolved_at),r.decision||'',r.remarks||''];}),stats:[['Review records',String(rs.length)],['Pending',String(rs.filter(x=>x.status==='pending').length)],['Decided',String(rs.filter(x=>x.status==='decided').length)],['Resolved',String(rs.filter(x=>x.status==='resolved').length)]]};
+  }
+  renderReport();msg('reportMessage','Report generated successfully.','success');
+ }catch(e){msg('reportMessage','Could not generate report: '+(e.message||e),'error');}finally{btn.disabled=false;}
+}
+function exportReportCsv(){
+ if(!currentReport.headers.length)return;let quote=v=>'"'+String(v??'').replaceAll('"','""')+'"',lines=[currentReport.headers,...currentReport.rows].map(r=>r.map(quote).join(',')),blob=new Blob(['\\uFEFF'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=(currentReport.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'edir-report')+'.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function exportReportPdf(){
+ if(!currentReport.headers.length)return;let w=window.open('','_blank');if(!w){notify('Please allow pop-ups to print or save the report as PDF.','warning');return;}
+ let esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ let stats=currentReport.stats.map(x=>'<div class="stat"><b>'+esc(x[0])+'</b><strong>'+esc(x[1])+'</strong></div>').join(''),th=currentReport.headers.map(x=>'<th>'+esc(x)+'</th>').join(''),rows=currentReport.rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('');
+ let html='<!doctype html><html><head><meta charset="utf-8"><title>'+esc(currentReport.title)+'</title><style>body{font:12px Arial,sans-serif;color:#222;padding:20px}h1{font-size:20px}.muted{color:#555}.stats{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}.stat{border:1px solid #ddd;padding:10px;min-width:120px}.stat strong{display:block;font-size:16px;margin-top:5px}table{border-collapse:collapse;width:100%;font-size:10px}th,td{border:1px solid #ccc;padding:6px;text-align:left}th{background:#eee}@media print{@page{size:landscape;margin:12mm}}</style></head><body><h1>'+esc(currentReport.title)+'</h1><p class="muted">'+esc(currentReport.subtitle)+'</p><div class="stats">'+stats+'</div><table><thead><tr>'+th+'</tr></thead><tbody>'+(rows||'<tr><td colspan="'+currentReport.headers.length+'">No records found.</td></tr>')+'</tbody></table><script>window.onload=function(){window.print();};<\\/script></body></html>';
+ w.document.write(html);w.document.close();
+}
+
 async function generateReviews(){
   let b=$('generateReviewsButton');
   b.disabled=true;
@@ -1430,7 +1501,8 @@ function showView(v){
     collection:'collectionSection',
     payments:'paymentsSection',
     arrears:'arrearsSection',
-    committee:'committeeSection'
+    committee:'committeeSection',
+    reports:'reportsSection'
   };
   Object.entries(ids).forEach(([k,id])=>$(id).classList.toggle('hidden',k!==v));
   Object.keys(ids).forEach(k=>{
@@ -1492,6 +1564,7 @@ $('committeeNav').onclick=async()=>{
   showView('committee');
   await loadCommitteeReviews();
 };
+$('reportsNav').onclick=async()=>{showView('reports');if(!membersLoaded)await loadMembers();populateReportMembers();};
 
 $('addMemberButton').onclick=()=>{
   $('addMemberPanel').classList.toggle('hidden');
@@ -1525,9 +1598,15 @@ $('paymentYearFilter').onchange=loadPayments;
 $('refreshArrearsButton').onclick=loadArrears;
 $('generateReviewsButton').onclick=generateReviews;
 $('committeeStatusFilter').onchange=renderCommittee;
+$('reportType').onchange=updateReportFilters;
+$('runReportButton').onclick=runReport;
+$('exportCsvButton').onclick=exportReportCsv;
+$('exportPdfButton').onclick=exportReportPdf;
 
 attachEthDatePicker('newMemberJoinDate','newMemberJoinDateCalendar');
 attachEthDatePicker('collectionDate','collectionDateCalendar');
+attachEthDatePicker('reportFrom','reportFromCalendar');
+attachEthDatePicker('reportTo','reportToCalendar');
 
 (function init(){
   ETH_MONTHS.slice(0,12).forEach((n,i)=>{
@@ -1541,6 +1620,8 @@ attachEthDatePicker('collectionDate','collectionDateCalendar');
   $('year').value=d[0];
   $('newMemberJoinDate').value=ethDateInput(localDateString());
   $('collectionDate').value='';
+  $('reportFrom').value=ethDateInput(ethToGregorian(d[0],1,1));
+  $('reportTo').value=ethDateInput(localDateString());
   db.auth.getSession().then(({data,error})=>{
     if(error)msg('loginMessage',error.message,'error');
     else if(data.session)openApp(data.session);

@@ -1366,7 +1366,7 @@ async function runReport(){
  }catch(e){msg('reportMessage','Could not generate report: '+(e.message||e),'error');}finally{btn.disabled=false;}
 }
 function exportReportCsv(){
- if(!currentReport.headers.length)return;let quote=v=>'"'+String(v??'').replaceAll('"','""')+'"',lines=[currentReport.headers,...currentReport.rows].map(r=>r.map(quote).join(',')),blob=new Blob(['\\uFEFF'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ if(!currentReport.headers.length)return;let quote=v=>'"'+String(v??'').replaceAll('"','""')+'"',lines=[currentReport.headers,...currentReport.rows].map(r=>r.map(quote).join(',')),blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=(currentReport.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'edir-report')+'.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
 function exportReportPdf(){

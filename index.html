@@ -1214,7 +1214,7 @@ function renderArrears(){
     let tr=document.createElement('tr'),oldest=x.oldest_outstanding_month||'—';
     if(/^\d{4}-\d{2}/.test(String(oldest))){
       let [y,m]=String(oldest).slice(0,7).split('-');
-      oldest=monthName(Number(y),Number(m));
+      let ep=ethParts(oldest);oldest=monthName(ep[0],ep[1]);
     }
     [x.member_code,x.full_name,x.member_status||x.status||'',x.outstanding_months,money(x.outstanding_balance),oldest,x.latest_paid_month||'—'].forEach(v=>{
       let td=document.createElement('td');
@@ -1356,6 +1356,8 @@ $('membersNav').onclick=async()=>{
 $('collectionNav').onclick=async()=>{
   showView('collection');
   if(!membersLoaded)await loadMembers();
+  const {data}=await db.from('collection_periods').select('collection_year,collection_month').eq('status','draft').order('collection_year',{ascending:true}).order('collection_month',{ascending:true}).limit(1).maybeSingle();
+  if(data){$('year').value=data.collection_year;$('month').value=String(data.collection_month);}
 };
 $('paymentsNav').onclick=async()=>{
   showView('payments');
@@ -1388,7 +1390,7 @@ $('addMemberForm').onsubmit=addMember;
 $('refreshButton').onclick=loadMembers;
 $('memberSearch').oninput=renderMembers;
 $('loadButton').onclick=loadMonth;
-$('collectionDate').onchange=()=>{
+$('collectionDate').oninput=()=>{
   if(period&&period.status==='draft')$('openPeriodButton').disabled=!parseEthDate($('collectionDate').value);
 };
 $('openPeriodButton').onclick=openPeriod;

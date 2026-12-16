@@ -177,6 +177,7 @@ input[type=number]{width:105px}
     <button id="arrearsNav" class="secondary">Arrears</button>
     <button id="committeeNav" class="secondary">Committee Review</button>
     <button id="reportsNav" class="secondary">Reports</button>
+    <button id="auditNav" class="secondary">Audit Trail</button>
   </nav>
 
   <section id="dashboardSection" class="card">
@@ -469,6 +470,18 @@ input[type=number]{width:105px}
       </table>
     </div>
   </section>
+
+  <section id="auditSection" class="card hidden">
+    <div class="top"><div><h2 class="page-title">Audit Trail</h2><p class="muted">Review recorded changes to important Edir records. Audit entries are read-only.</p></div><button id="refreshAuditButton" class="secondary">Refresh</button></div>
+    <div class="controls" style="margin:12px 0">
+      <div class="field"><label for="auditTableFilter">Record type</label><select id="auditTableFilter"><option value="">All record types</option></select></div>
+      <div class="field"><label for="auditActionFilter">Action</label><select id="auditActionFilter"><option value="">All actions</option><option value="INSERT">Create</option><option value="UPDATE">Update</option><option value="DELETE">Delete</option></select></div>
+      <div class="field"><label for="auditSearch">Search</label><input id="auditSearch" type="search" placeholder="Member, record ID or record type"></div>
+    </div>
+    <p id="auditMessage" class="muted"></p>
+    <div class="table-wrap"><table style="min-width:1100px"><thead><tr><th>Date and time</th><th>Record type</th><th>Member</th><th>Action</th><th>Record ID</th><th>Changed by</th><th>Previous / new values</th></tr></thead><tbody id="auditRows"></tbody></table></div>
+    <p id="auditCount" class="muted small"></p>
+  </section>
 </section>
 </main>
 
@@ -486,7 +499,7 @@ SUPABASE_KEY='sb_publishable_pfOfWQyDEgNTXZzEV0YJ_A_BSX0TFqI',
 db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY),
 $=id=>document.getElementById(id);
 
-let members=[],membersLoaded=false,period=null,records=[],paymentData=[],arrearsData=[],reviewData=[],receiptLimits=new Map(),periodPayments=[],paymentFilterInitialized=false,batchDirty=false;
+let members=[],membersLoaded=false,period=null,records=[],paymentData=[],arrearsData=[],reviewData=[],receiptLimits=new Map(),periodPayments=[],paymentFilterInitialized=false,batchDirty=false,auditData=[],currentUserId='';
 
 const msg=(id,s,c='')=>{
   if(c==='error'||c==='success'||c==='warning'||c==='info'){
@@ -1510,7 +1523,8 @@ function showView(v){
     payments:'paymentsSection',
     arrears:'arrearsSection',
     committee:'committeeSection',
-    reports:'reportsSection'
+    reports:'reportsSection',
+    audit:'auditSection'
   };
   Object.entries(ids).forEach(([k,id])=>$(id).classList.toggle('hidden',k!==v));
   Object.keys(ids).forEach(k=>{
@@ -1519,7 +1533,64 @@ function showView(v){
   });
 }
 
+
+function auditMemberId(row){
+  if(row.table_name==='members')return row.record_id;
+  return row.new_data?.member_id||row.old_data?.member_id||null;
+}
+function auditMemberLabel(row){
+  const id=auditMemberId(row),m=members.find(x=>x.id===id);
+  return m?m.member_code+' – '+m.full_name:(id?'Member ID: '+id:'—');
+}
+function auditDate(value){
+  if(!value)return '—';
+  const d=new Date(value);
+  return Number.isNaN(d.getTime())?'—':d.toLocaleString('en-GB',{timeZone:'Africa/Addis_Ababa',dateStyle:'medium',timeStyle:'short'});
+}
+async function loadAuditTrail(){
+  const b=$('refreshAuditButton');b.disabled=true;msg('auditMessage','Loading audit records...');
+  try{
+    const {data,error}=await db.from('audit_log').select('id,table_name,record_id,action,old_data,new_data,changed_by,changed_at').order('changed_at',{ascending:false}).order('id',{ascending:false}).limit(500);
+    if(error)throw error;
+    auditData=data||[];
+    const filter=$('auditTableFilter'),previous=filter.value;
+    filter.replaceChildren(new Option('All record types',''));
+    [...new Set(auditData.map(x=>x.table_name).filter(Boolean))].sort().forEach(x=>filter.add(new Option(x,x)));
+    if([...filter.options].some(x=>x.value===previous))filter.value=previous;
+    renderAuditTrail();
+    msg('auditMessage',auditData.length?'Audit records loaded.':'No audit records are available.','');
+  }catch(e){auditData=[];renderAuditTrail();msg('auditMessage','Unable to load audit records: '+errText(e),'error');}
+  finally{b.disabled=false;}
+}
+function renderAuditTrail(){
+  const tableFilter=$('auditTableFilter').value,actionFilter=$('auditActionFilter').value,query=$('auditSearch').value.trim().toLowerCase();
+  const rows=auditData.filter(r=>{
+    if(tableFilter&&r.table_name!==tableFilter)return false;
+    if(actionFilter&&r.action!==actionFilter)return false;
+    if(query){
+      const hay=[r.table_name,r.record_id,r.action,auditMemberLabel(r),JSON.stringify(r.old_data||{}),JSON.stringify(r.new_data||{})].join(' ').toLowerCase();
+      if(!hay.includes(query))return false;
+    }
+    return true;
+  });
+  const body=$('auditRows');body.replaceChildren();
+  if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent='No audit records match the selected filters.';tr.appendChild(td);body.appendChild(tr);}
+  rows.forEach(r=>{
+    const tr=document.createElement('tr');
+    [auditDate(r.changed_at),r.table_name||'—',auditMemberLabel(r),r.action||'—',r.record_id||'—',r.changed_by===currentUserId?'Signed-in account':(r.changed_by||'System / unknown')].forEach((v,i)=>{
+      const td=document.createElement('td');td.textContent=v;if(i===3)td.style.fontWeight='700';if(i===4){td.style.fontFamily='monospace';td.style.fontSize='12px';}tr.appendChild(td);
+    });
+    const td=document.createElement('td'),details=document.createElement('details'),summary=document.createElement('summary'),pre=document.createElement('pre');
+    summary.textContent='View changes';
+    pre.textContent='Previous:\n'+JSON.stringify(r.old_data,null,2)+'\n\nNew:\n'+JSON.stringify(r.new_data,null,2);
+    pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-width:520px;font-size:12px;background:#f7f9fb;padding:9px;border-radius:6px';
+    details.append(summary,pre);td.appendChild(details);tr.appendChild(td);body.appendChild(tr);
+  });
+  $('auditCount').textContent='Showing '+rows.length+' of '+auditData.length+' loaded records (latest 500).';
+}
+
 async function openApp(session){
+  currentUserId=session.user.id;
   $('loginCard').classList.add('hidden');
   $('app').classList.remove('hidden');
   $('userEmail').textContent=session.user.email||'';
@@ -1573,6 +1644,11 @@ $('committeeNav').onclick=async()=>{
   await loadCommitteeReviews();
 };
 $('reportsNav').onclick=async()=>{showView('reports');if(!membersLoaded)await loadMembers();populateReportMembers();};
+$('auditNav').onclick=async()=>{showView('audit');if(!membersLoaded)await loadMembers();await loadAuditTrail();};
+$('refreshAuditButton').onclick=loadAuditTrail;
+$('auditTableFilter').onchange=renderAuditTrail;
+$('auditActionFilter').onchange=renderAuditTrail;
+$('auditSearch').oninput=renderAuditTrail;
 
 $('addMemberButton').onclick=()=>{
   $('addMemberPanel').classList.toggle('hidden');

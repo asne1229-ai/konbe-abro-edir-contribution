@@ -135,8 +135,9 @@ body{background:var(--paper);color:var(--ink);font-family:Inter,"Segoe UI",Arial
 .brand-am{font-size:clamp(21px,3vw,29px);font-weight:800;letter-spacing:.2px}.brand-en{font-size:11px;letter-spacing:2.1px;font-weight:700;color:#e5c98d;margin-top:2px}.brand-sub{font-size:12px;color:#d5e2dc;margin-top:2px}.brand-tag{font-size:10px;letter-spacing:1.8px;border:1px solid #ffffff4a;border-radius:30px;padding:8px 13px;color:#e8d6ae}
 main{max-width:1600px;margin:25px auto;padding:0 clamp(12px,2vw,28px)}
 .card{background:var(--white);padding:22px;border:1px solid var(--line);border-radius:16px;margin-bottom:18px;box-shadow:0 4px 18px #193c3010}
-#app>.card.top{padding:13px 18px;box-shadow:none;align-items:center}
-#userEmail{font-size:12px;margin-top:2px}
+#app>.account-bar{padding:9px 15px;box-shadow:none;align-items:center;justify-content:flex-end;gap:16px;margin-bottom:10px;background:#fff}
+.account-identity{display:flex;align-items:center;gap:9px;margin-right:auto}.account-dot{width:8px;height:8px;border-radius:50%;background:#2f9367;box-shadow:0 0 0 4px #e8f4ed}.account-email{font-size:12px;font-weight:700;color:#365348}.account-identity small{font-size:10px;color:#8a9890;display:block}
+#userEmail{font-size:12px;margin-top:0}
 button{background:var(--teal);color:#fff;border:1px solid transparent;border-radius:9px;padding:10px 15px;font-weight:650;transition:background .15s,transform .15s}
 button:hover:not(:disabled){background:var(--navy2);transform:translateY(-1px)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #c9a65d66;outline-offset:2px}
@@ -160,6 +161,14 @@ input:focus,select:focus{border-color:#7da99a}
 .dashboard-stats .stat span{font-size:12px;color:#687970;font-weight:650}.dashboard-stats .stat strong{font-size:29px;line-height:1.2;margin:7px 0 2px;color:#244a3f}.dashboard-stats .stat small{font-size:11px;color:#91a098}
 .dashboard-stats .stat-accent{background:#f8f2e6;border-color:#eee1c6}.dashboard-stats .stat-accent strong{color:#8b692e}
 .dashboard-lower{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(260px,1fr);gap:16px}
+.trend-chart{min-height:210px;display:flex;align-items:flex-end;gap:clamp(8px,2vw,22px);padding:22px 12px 8px;border-bottom:1px solid var(--line)}
+.trend-column{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:190px;gap:8px}
+.trend-value{font-size:10px;color:#62756b;font-weight:700;white-space:nowrap}
+.trend-bar-wrap{height:140px;width:min(100%,42px);display:flex;align-items:flex-end;background:#f1f5f1;border-radius:8px 8px 3px 3px;overflow:hidden}
+.trend-bar{width:100%;min-height:3px;background:linear-gradient(180deg,#4d9a7b,#245d4d);border-radius:7px 7px 2px 2px}
+.trend-label{font-size:10px;color:#6e8076;text-align:center;white-space:nowrap}
+.chart-empty{width:100%;align-self:center;text-align:center;color:#8a9890;font-size:12px;padding:40px 10px}
+.identity-logo{display:flex;align-items:center;gap:10px;margin:13px 0;color:#9a7840;font-weight:800}.identity-logo span{font-size:24px;letter-spacing:1px}.identity-logo small{font-size:10px;color:#89968e;font-weight:500}
 .dashboard-panel,.dashboard-side{background:white;border:1px solid var(--line);border-radius:15px;padding:21px}
 .dashboard-panel .section-kicker,.dashboard-side .section-kicker{color:#9b7a3d}
 .dashboard-panel h3,.dashboard-side h3{font-size:18px;margin:5px 0 15px;color:#29483e}
@@ -184,22 +193,22 @@ tbody tr:hover{background:#f8fbf8}
 .modal{border-radius:16px;padding:25px}.modal h3{color:#29483e}
 .eth-calendar{border-color:var(--line);border-radius:13px;box-shadow:0 14px 40px #203a3026}
 @media(max-width:850px){.dashboard-lower{grid-template-columns:1fr}.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.nav{overflow-x:auto;flex-wrap:nowrap}.nav button{flex:0 0 auto}.brand-tag{display:none}}
-@media(max-width:560px){.brand-header{padding:13px 15px}.brand-mark{width:50px;height:50px}.brand-mark svg{width:44px;height:44px}.brand-am{font-size:20px}.brand-en{font-size:9px;letter-spacing:1.3px}.brand-sub{font-size:10px}.dashboard-welcome{min-height:165px;padding:22px}.dashboard-welcome h1{font-size:26px}.welcome-emblem{width:95px;height:100px;opacity:.65}.dashboard-stats{gap:8px}.dashboard-stats .stat{padding:12px}.dashboard-stats .stat strong{font-size:24px}.quick-grid{grid-template-columns:1fr}.card{padding:14px}.nav button{padding:9px 11px}}
+@media(max-width:560px){.account-bar{padding:8px 10px!important}.account-email{font-size:11px}.brand-header{padding:13px 15px}.brand-mark{width:50px;height:50px}.brand-mark svg{width:44px;height:44px}.brand-am{font-size:20px}.brand-en{font-size:9px;letter-spacing:1.3px}.brand-sub{font-size:10px}.dashboard-welcome{min-height:165px;padding:22px}.dashboard-welcome h1{font-size:26px}.welcome-emblem{width:95px;height:100px;opacity:.65}.dashboard-stats{gap:8px}.dashboard-stats .stat{padding:12px}.dashboard-stats .stat strong{font-size:24px}.quick-grid{grid-template-columns:1fr}.card{padding:14px}.nav button{padding:9px 11px}}
 </style>
 </head>
 <body>
 <header class="brand-header">
   <div class="brand-lockup">
     <div class="brand-mark" aria-label="Elephant logo">
-      <svg viewBox="0 0 120 100" role="img" aria-hidden="true">
-  <path d="M13 61c0-23 18-41 43-41h12c14 0 25 7 31 18 5 9 6 18 5 28l-2 13c-1 7-6 11-13 11h-7V69c0-5-3-8-8-8s-8 3-8 8v21H51V68c0-5-3-8-8-8s-8 3-8 8v22h-9V69c-8-1-13-4-13-8Z" fill="currentColor"/>
-  <path d="M66 25c-2-12-13-18-24-15-11 3-16 14-13 25 2 8 8 14 16 16" fill="none" stroke="#173b36" stroke-width="4" stroke-linecap="round"/>
-  <path d="M91 39c12 2 19 10 19 22 0 8-3 15-9 20-5 4-11 4-15 1-4-3-4-9-1-13 2-3 6-4 9-3" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
-  <path d="M88 56c-5 0-9 3-10 8" fill="none" stroke="#173b36" stroke-width="3" stroke-linecap="round"/>
-  <path d="M99 48c5 1 8 5 9 10" fill="none" stroke="#173b36" stroke-width="2.5" stroke-linecap="round"/>
-  <circle cx="84" cy="33" r="2.8" fill="#173b36"/>
-  <path d="M43 90v6m31-6v6m-40 0h19m12 0h19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-  <path d="M105 72c-2 4-5 7-9 9" fill="none" stroke="#173b36" stroke-width="2.5" stroke-linecap="round"/>
+      <svg viewBox="0 0 180 140" role="img" aria-label="Elephant with a curved trunk" xmlns="http://www.w3.org/2000/svg">
+  <path d="M22 75C22 43 48 22 82 22h25c26 0 43 15 47 39 2 13-1 27-9 37l-3 27h-18l-3-30H98l-2 30H78l-2-30H54l-3 30H34l-1-31C25 89 22 83 22 75Z" fill="currentColor"/>
+  <path d="M77 31C54 18 35 32 34 54c-1 16 10 29 26 32 13 2 24-6 27-18 3-13-4-25-16-30Z" fill="#d5b878" stroke="currentColor" stroke-width="5"/>
+  <path d="M139 49c17 5 25 18 23 34-1 12-8 22-18 27-8 4-16 1-19-5-3-7 0-14 7-18 5-3 9-3 13-1" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>
+  <path d="M145 83c-8 7-12 15-11 23" fill="none" stroke="#f4e7c8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M132 65c-3 1-5 4-5 7" fill="none" stroke="#173b36" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="113" cy="45" r="4" fill="#173b36"/>
+  <path d="M139 65c8 0 14 5 17 12" fill="none" stroke="#173b36" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M39 122h20m20 0h20m20 0h20" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
 </svg>
     </div>
     <div class="brand-copy">
@@ -232,11 +241,8 @@ tbody tr:hover{background:#f8fbf8}
 </section>
 
 <section id="app" class="hidden">
-  <div class="card top">
-    <div>
-      <b>Dashboard</b>
-      <div id="userEmail" class="muted"></div>
-    </div>
+  <div class="card top account-bar">
+    <div class="account-identity"><span class="account-dot"></span><div><div id="userEmail" class="account-email"></div><small>Signed-in account</small></div></div>
     <button id="logoutButton" class="secondary">Sign out</button>
   </div>
 
@@ -255,49 +261,45 @@ tbody tr:hover{background:#f8fbf8}
     <div class="dashboard-welcome">
       <div>
         <div class="eyebrow">EDIR OVERVIEW</div>
-        <h1>Dashboard</h1>
+        <h1>Edir Overview</h1>
         <p>ኮንቤ አብሮ አደግ እድር <span>·</span> Community, responsibility and mutual support.</p>
       </div>
       <div class="welcome-emblem" aria-hidden="true">
-        <svg viewBox="0 0 120 100" role="img" aria-hidden="true">
-  <path d="M13 61c0-23 18-41 43-41h12c14 0 25 7 31 18 5 9 6 18 5 28l-2 13c-1 7-6 11-13 11h-7V69c0-5-3-8-8-8s-8 3-8 8v21H51V68c0-5-3-8-8-8s-8 3-8 8v22h-9V69c-8-1-13-4-13-8Z" fill="currentColor"/>
-  <path d="M66 25c-2-12-13-18-24-15-11 3-16 14-13 25 2 8 8 14 16 16" fill="none" stroke="#173b36" stroke-width="4" stroke-linecap="round"/>
-  <path d="M91 39c12 2 19 10 19 22 0 8-3 15-9 20-5 4-11 4-15 1-4-3-4-9-1-13 2-3 6-4 9-3" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
-  <path d="M88 56c-5 0-9 3-10 8" fill="none" stroke="#173b36" stroke-width="3" stroke-linecap="round"/>
-  <path d="M99 48c5 1 8 5 9 10" fill="none" stroke="#173b36" stroke-width="2.5" stroke-linecap="round"/>
-  <circle cx="84" cy="33" r="2.8" fill="#173b36"/>
-  <path d="M43 90v6m31-6v6m-40 0h19m12 0h19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-  <path d="M105 72c-2 4-5 7-9 9" fill="none" stroke="#173b36" stroke-width="2.5" stroke-linecap="round"/>
+        <svg viewBox="0 0 180 140" role="img" aria-label="Elephant with a curved trunk" xmlns="http://www.w3.org/2000/svg">
+  <path d="M22 75C22 43 48 22 82 22h25c26 0 43 15 47 39 2 13-1 27-9 37l-3 27h-18l-3-30H98l-2 30H78l-2-30H54l-3 30H34l-1-31C25 89 22 83 22 75Z" fill="currentColor"/>
+  <path d="M77 31C54 18 35 32 34 54c-1 16 10 29 26 32 13 2 24-6 27-18 3-13-4-25-16-30Z" fill="#d5b878" stroke="currentColor" stroke-width="5"/>
+  <path d="M139 49c17 5 25 18 23 34-1 12-8 22-18 27-8 4-16 1-19-5-3-7 0-14 7-18 5-3 9-3 13-1" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>
+  <path d="M145 83c-8 7-12 15-11 23" fill="none" stroke="#f4e7c8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M132 65c-3 1-5 4-5 7" fill="none" stroke="#173b36" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="113" cy="45" r="4" fill="#173b36"/>
+  <path d="M139 65c8 0 14 5 17 12" fill="none" stroke="#173b36" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M39 122h20m20 0h20m20 0h20" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
 </svg>
       </div>
     </div>
     <div class="stats dashboard-stats">
-      <div class="stat"><span>Total members</span><strong id="totalMembers">0</strong><small>Registered members</small></div>
-      <div class="stat"><span>Active members</span><strong id="activeMembers">0</strong><small>Currently active</small></div>
-      <div class="stat"><span>Inactive members</span><strong id="inactiveMembers">0</strong><small>Retained in the register</small></div>
+      <div class="stat"><span>Total members</span><strong id="totalMembers">—</strong><small>Registered members</small></div>
+      <div class="stat"><span>Active members</span><strong id="activeMembers">—</strong><small>Currently active</small></div>
+      <div class="stat"><span>Inactive members</span><strong id="inactiveMembers">—</strong><small>Retained in the register</small></div>
       <div class="stat stat-accent"><span>Monthly contribution</span><strong>ETB 200</strong><small>Standard monthly amount</small></div>
+      <div class="stat"><span>Total cash received</span><strong id="dashboardCollected">—</strong><small>Recorded receipts only</small></div>
+      <div class="stat"><span>Outstanding contributions</span><strong id="dashboardOutstanding">—</strong><small>Finalized months only</small></div>
     </div>
     <div class="dashboard-lower">
       <div class="dashboard-panel">
-        <div class="section-kicker">WORKSPACE</div>
-        <h3>Manage the Edir</h3>
-        <div class="quick-grid">
-          <button class="quick-link" data-view="collection"><span class="quick-icon">₿</span><span><b>Monthly Collection</b><small>Prepare and finalize a collection batch</small></span><i>›</i></button>
-          <button class="quick-link" data-view="members"><span class="quick-icon">♙</span><span><b>Member Register</b><small>View and maintain member records</small></span><i>›</i></button>
-          <button class="quick-link" data-view="payments"><span class="quick-icon">▤</span><span><b>Payment Register</b><small>Find official receipts and reversals</small></span><i>›</i></button>
-          <button class="quick-link" data-view="arrears"><span class="quick-icon">◷</span><span><b>Arrears</b><small>Review outstanding contributions</small></span><i>›</i></button>
-          <button class="quick-link" data-view="committee"><span class="quick-icon">◎</span><span><b>Committee Review</b><small>Review consecutive missed months</small></span><i>›</i></button>
-          <button class="quick-link" data-view="reports"><span class="quick-icon">▥</span><span><b>Reports</b><small>Generate and export reports</small></span><i>›</i></button>
-        </div>
+        <div class="section-kicker">COLLECTION PERFORMANCE</div>
+        <h3>Recent collection trend</h3>
+        <p id="dashboardTrendNote" class="muted small">Recorded receipts by Ethiopian collection month.</p>
+        <div id="dashboardTrend" class="trend-chart" role="img" aria-label="Recent collection trend chart"><div class="chart-empty">Loading collection history…</div></div>
       </div>
       <aside class="dashboard-side">
         <div class="section-kicker">EDIR IDENTITY</div>
         <h3 class="identity-amharic">ኮንቤ አብሮ አደግ እድር</h3>
-        <p><b>ኩንቢ</b> — the elephant’s trunk — is the defining feature of the emblem, representing strength, memory and unity.</p>
+        <div class="identity-logo"><span>ኩንቢ</span><small>Elephant trunk</small></div>
+        <p>The elephant’s trunk, <b>ኩንቢ</b>, is the emblem’s defining feature.</p>
         <div class="identity-divider"></div>
-        <div class="identity-line"><span>Official name</span><b>ኮንቤ አብሮ አደግ እድር</b></div>
         <div class="identity-line"><span>English name</span><b>Konbe Abro Adeg Edir</b></div>
-        <div class="identity-line"><span>Standard monthly contribution</span><b>ETB 200</b></div>
+        <div class="identity-line"><span>Current standard contribution</span><b>ETB 200 per month</b></div>
       </aside>
     </div>
   </section>
@@ -751,19 +753,49 @@ function errText(e){
   return e?.message||String(e||'Unknown error');
 }
 
+function renderDashboardTrend(rows){
+  const host=$('dashboardTrend');host.replaceChildren();
+  if(!rows.length){host.innerHTML='<div class="chart-empty">No recorded collection history yet.</div>';return;}
+  const max=Math.max(1,...rows.map(x=>x.amount));
+  rows.forEach(x=>{
+    const col=document.createElement('div');col.className='trend-column';
+    const value=document.createElement('div');value.className='trend-value';value.textContent=money(x.amount);
+    const wrap=document.createElement('div');wrap.className='trend-bar-wrap';
+    const bar=document.createElement('div');bar.className='trend-bar';bar.style.height=Math.max(3,(x.amount/max)*100)+'%';bar.title=x.label+': '+money(x.amount);
+    wrap.appendChild(bar);
+    const label=document.createElement('div');label.className='trend-label';label.textContent=x.label;
+    col.append(value,wrap,label);host.appendChild(col);
+  });
+}
 async function loadDashboardCounts(){
-  let [a,b,c]=await Promise.all([
+  const [a,b,c,payments,arrears,periods]=await Promise.all([
     db.from('members').select('id',{count:'exact',head:true}),
     db.from('members').select('id',{count:'exact',head:true}).eq('status','active'),
-    db.from('members').select('id',{count:'exact',head:true}).eq('status','inactive')
+    db.from('members').select('id',{count:'exact',head:true}).eq('status','inactive'),
+    db.from('member_payments').select('amount_received,collection_period_id').eq('status','recorded').limit(5000),
+    db.rpc('get_member_arrears_summary'),
+    db.from('collection_periods').select('id,collection_year,collection_month').order('collection_year',{ascending:false}).order('collection_month',{ascending:false}).limit(6)
   ]);
   if(a.error||b.error||c.error){
     $('totalMembers').textContent=$('activeMembers').textContent=$('inactiveMembers').textContent='—';
-    return;
+  }else{
+    $('totalMembers').textContent=a.count??0;$('activeMembers').textContent=b.count??0;$('inactiveMembers').textContent=c.count??0;
   }
-  $('totalMembers').textContent=a.count??0;
-  $('activeMembers').textContent=b.count??0;
-  $('inactiveMembers').textContent=c.count??0;
+  if(payments.error){$('dashboardCollected').textContent='—';renderDashboardTrend([]);}
+  else{
+    const all=payments.data||[],total=all.reduce((sum,p)=>sum+num(p.amount_received),0);
+    $('dashboardCollected').textContent=money(total);
+    const periodIds=[...new Set(all.map(p=>p.collection_period_id).filter(Boolean))];
+    let periodRows=[];
+    if(periodIds.length){const q=await db.from('collection_periods').select('id,collection_year,collection_month').in('id',periodIds);if(!q.error)periodRows=q.data||[];}
+    const periodMap=new Map(periodRows.map(p=>[p.id,p]));
+    const sums=new Map();
+    all.forEach(p=>{const cp=periodMap.get(p.collection_period_id);if(!cp)return;const key=cp.collection_year+'-'+cp.collection_month;sums.set(key,(sums.get(key)||0)+num(p.amount_received));});
+    let trend=(periods.data||[]).slice().reverse().map(cp=>({label:monthName(cp.collection_year,cp.collection_month),amount:sums.get(cp.collection_year+'-'+cp.collection_month)||0}));
+    renderDashboardTrend(trend);
+  }
+  if(arrears.error)$('dashboardOutstanding').textContent='—';
+  else $('dashboardOutstanding').textContent=money((arrears.data||[]).reduce((sum,x)=>sum+Math.max(0,num(x.outstanding_balance)),0));
 }
 
 async function loadMembers(){
@@ -1709,7 +1741,7 @@ async function openApp(session){
   currentUserId=session.user.id;
   $('loginCard').classList.add('hidden');
   $('app').classList.remove('hidden');
-  $('userEmail').textContent=session.user.email||'';
+  $('userEmail').textContent=session.user.email||'Signed-in account';
   showView('dashboard');
   await loadDashboardCounts();
 }
@@ -1734,22 +1766,6 @@ $('logoutButton').onclick=async()=>{
   $('password').value='';
   membersLoaded=false;
 };
-
-document.querySelectorAll('.quick-link[data-view]').forEach(button=>button.addEventListener('click',async()=>{
-  const view=button.dataset.view;
-  showView(view);
-  if(view==='members'&&!membersLoaded)await loadMembers();
-  if(view==='collection'){
-    if(!membersLoaded)await loadMembers();
-    const {data}=await db.from('collection_periods').select('collection_year,collection_month').eq('status','draft').order('collection_year',{ascending:true}).order('collection_month',{ascending:true}).limit(1).maybeSingle();
-    if(data){$('year').value=data.collection_year;$('month').value=String(data.collection_month);}
-  }
-  if(view==='payments'){if(!membersLoaded)await loadMembers();await loadPayments();}
-  if(view==='arrears')await loadArrears();
-  if(view==='committee')await loadCommitteeReviews();
-  if(view==='reports'){if(!membersLoaded)await loadMembers();populateReportMembers();}
-  if(view==='audit'){if(!membersLoaded)await loadMembers();await loadAuditTrail();}
-}));
 
 $('dashboardNav').onclick=()=>showView('dashboard');
 $('membersNav').onclick=async()=>{

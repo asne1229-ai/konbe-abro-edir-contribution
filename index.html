@@ -714,7 +714,7 @@ async function getLimits(memberId){
     const member=members.find(m=>m.id===memberId),
     joined=member?.joined_on?ethCollectionPeriodParts(member.joined_on):[2019,1],
     joinedKey=Number(joined[0])*12+Number(joined[1]);
-    if(period.status==='open'&&member?.status==='active'&&joinedKey<=selectedKey&&!hasCurrentObligation){
+    if((period.status==='draft'||period.status==='open')&&member?.status==='active'&&joinedKey<=selectedKey&&!hasCurrentObligation){
       currentMonth=200;
     }
   }

@@ -13,6 +13,20 @@ main{max-width:1500px;margin:20px auto;padding:0 14px}
 .card{background:#fff;padding:18px;border-radius:12px;margin-bottom:15px}
 .hidden{display:none!important}
 input,select,button{padding:9px;border:1px solid #ccd3dc;border-radius:7px;font-size:14px}
+.date-picker-wrap{display:flex;gap:6px;align-items:center;position:relative;flex-wrap:wrap}
+.date-picker-wrap input{width:190px;background:#fff;cursor:pointer}
+.calendar-trigger{background:#e8f2ff;color:#173b60;border:1px solid #b8cde0;padding:8px 11px}
+.eth-calendar{position:absolute;z-index:2000;top:calc(100% + 5px);left:0;width:300px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:10px;box-shadow:0 10px 28px #0002}
+.eth-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+.eth-calendar-head button{padding:6px 10px}
+.eth-calendar-title{font-weight:700;text-align:center;flex:1}
+.eth-calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.eth-calendar-grid button{padding:8px 0;background:#f1f5f9;color:#243447}
+.eth-calendar-grid button.weekday{background:#fff;color:#64748b;font-size:11px;font-weight:bold;cursor:default}
+.eth-calendar-grid button.selected{background:#1765a5;color:#fff}
+.eth-calendar-grid button.today{outline:2px solid #168044}
+.eth-calendar-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:#64748b}
+.eth-calendar-foot button{padding:5px 8px;background:#64748b}
 button{background:#1765a5;color:#fff;border:0;cursor:pointer}
 button:disabled{opacity:.5;cursor:not-allowed}
 .secondary{background:#64748b}
@@ -188,7 +202,7 @@ input[type=number]{width:105px}
         </div>
         <div class="field">
           <label>Joining date (Ethiopian)</label>
-          <input id="newMemberJoinDate" type="text" placeholder="DD/MM/YYYY (E.C.)" required>
+          <div class="date-picker-wrap"><input id="newMemberJoinDate" type="text" placeholder="Choose Ethiopian date" readonly required><button type="button" class="calendar-trigger" id="newMemberJoinDateCalendar" aria-label="Choose joining date">▦</button></div>
         </div>
         <button id="saveMemberButton">Save Member</button>
         <button id="cancelAddMemberButton" type="button" class="secondary">Cancel</button>
@@ -236,7 +250,7 @@ input[type=number]{width:105px}
       </div>
       <div id="collectionDateField" class="field hidden">
         <label>Collection date (Ethiopian) <span class="required">*</span></label>
-        <input id="collectionDate" type="text" placeholder="DD/MM/YYYY (E.C.)">
+        <div class="date-picker-wrap"><input id="collectionDate" type="text" placeholder="Choose Ethiopian date" readonly><button type="button" class="calendar-trigger" id="collectionDateCalendar" aria-label="Choose collection date">▦</button></div>
       </div>
       <button id="loadButton">Load month</button>
     </div>
@@ -493,6 +507,55 @@ function displayDate(v){
   return `${d} ${ETH_MONTHS[m-1]} ${y} ዓ.ም.`;
 }
 function monthName(y,m){return `${ETH_MONTHS[m-1]||'Unknown'} ${y}`;}
+
+function attachEthDatePicker(inputId,buttonId){
+  const input=$(inputId),trigger=$(buttonId),wrap=input.parentElement;
+  let visible=false,viewYear=ethParts(localDateString())[0],viewMonth=ethParts(localDateString())[1];
+  const panel=document.createElement('div');
+  panel.className='eth-calendar hidden';
+  panel.setAttribute('role','dialog');
+  panel.setAttribute('aria-label','Ethiopian calendar');
+  wrap.appendChild(panel);
+  function render(){
+    panel.replaceChildren();
+    const head=document.createElement('div');head.className='eth-calendar-head';
+    const prev=document.createElement('button');prev.type='button';prev.textContent='‹';prev.setAttribute('aria-label','Previous month');
+    prev.onclick=()=>{if(viewMonth===1){viewMonth=13;viewYear--;}else viewMonth--;render();};
+    const title=document.createElement('div');title.className='eth-calendar-title';title.textContent=`${ETH_MONTHS[viewMonth-1]} ${viewYear} ዓ.ም.`;
+    const next=document.createElement('button');next.type='button';next.textContent='›';next.setAttribute('aria-label','Next month');
+    next.onclick=()=>{if(viewMonth===13){viewMonth=1;viewYear++;}else viewMonth++;render();};
+    head.append(prev,title,next);panel.appendChild(head);
+    const grid=document.createElement('div');grid.className='eth-calendar-grid';
+    ['እ','ሰ','ማ','ረ','ሐ','ዓ','ቅ'].forEach(day=>{const b=document.createElement('button');b.type='button';b.className='weekday';b.textContent=day;b.disabled=true;grid.appendChild(b);});
+    const start=ethToGregorian(viewYear,viewMonth,1);
+    const offset=new Date(start+'T00:00:00Z').getUTCDay();
+    const max=viewMonth===13?(viewYear%4===3?6:5):30;
+    for(let i=0;i<offset;i++){const blank=document.createElement('span');grid.appendChild(blank);}
+    const selected=parseEthDate(input.value),today=localDateString();
+    for(let day=1;day<=max;day++){
+      const b=document.createElement('button');b.type='button';b.textContent=day;
+      const iso=ethToGregorian(viewYear,viewMonth,day);
+      if(iso===selected)b.classList.add('selected');
+      if(iso===today)b.classList.add('today');
+      b.onclick=()=>{input.value=`${day}/${viewMonth}/${viewYear}`;input.dispatchEvent(new Event('input',{bubbles:true}));panel.classList.add('hidden');visible=false;};
+      grid.appendChild(b);
+    }
+    panel.appendChild(grid);
+    const foot=document.createElement('div');foot.className='eth-calendar-foot';
+    const hint=document.createElement('span');hint.textContent='Select a day';
+    const todayBtn=document.createElement('button');todayBtn.type='button';todayBtn.textContent='Today';
+    todayBtn.onclick=()=>{const p=ethParts(localDateString());viewYear=p[0];viewMonth=p[1];input.value=ethDateInput(localDateString());input.dispatchEvent(new Event('input',{bubbles:true}));panel.classList.add('hidden');visible=false;};
+    foot.append(hint,todayBtn);panel.appendChild(foot);
+  }
+  function open(){
+    const parsed=parseEthDate(input.value),parts=parsed?ethParts(parsed):ethParts(localDateString());
+    viewYear=parts[0];viewMonth=parts[1];render();panel.classList.remove('hidden');visible=true;
+  }
+  trigger.onclick=()=>{if(visible){panel.classList.add('hidden');visible=false;}else open();};
+  input.onclick=open;
+  input.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}};
+}
+
 
 function showModal(title,text,buttons=[{label:'OK',kind:'primary'}]){
   return new Promise(resolve=>{
@@ -1402,6 +1465,9 @@ $('paymentMonthFilter').onchange=loadPayments;
 $('paymentYearFilter').onchange=loadPayments;
 $('refreshArrearsButton').onclick=loadArrears;
 $('generateReviewsButton').onclick=generateReviews;
+
+attachEthDatePicker('newMemberJoinDate','newMemberJoinDateCalendar');
+attachEthDatePicker('collectionDate','collectionDateCalendar');
 
 (function init(){
   ETH_MONTHS.slice(0,12).forEach((n,i)=>{

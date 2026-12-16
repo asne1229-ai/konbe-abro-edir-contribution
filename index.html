@@ -462,7 +462,16 @@ $=id=>document.getElementById(id);
 
 let members=[],membersLoaded=false,period=null,records=[],paymentData=[],arrearsData=[],reviewData=[],receiptLimits=new Map(),periodPayments=[],paymentFilterInitialized=false,batchDirty=false;
 
-const msg=(id,s,c='')=>{$(id).textContent=s;$(id).className=c},
+const msg=(id,s,c='')=>{
+  if(c==='error'||c==='success'||c==='warning'){
+    $(id).textContent='';
+    $(id).className='muted';
+    notify(s,c);
+    return;
+  }
+  $(id).textContent=s;
+  $(id).className=c;
+},
 money=n=>'ETB '+Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2}),
 num=v=>{let n=Number(v);return Number.isFinite(n)&&n>=0?n:0};
 

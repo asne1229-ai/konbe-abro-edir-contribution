@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -10,7 +9,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:#f3f5f8;color:#202b3c;font:15px Arial,sans-serif}
 header{background:#173b60;color:#fff;padding:18px 20px}
-main{max-width:1900px;margin:20px auto;padding:0 18px}
+main{max-width:1500px;margin:20px auto;padding:0 14px}
 .card{background:#fff;padding:18px;border-radius:12px;margin-bottom:15px}
 .hidden{display:none!important}
 input,select,button{padding:9px;border:1px solid #ccd3dc;border-radius:7px;font-size:14px}
@@ -107,7 +106,6 @@ input[type=number]{width:105px}
 #dashboardSection>.page-title{position:sticky;top:0;z-index:30;background:#fff;padding:12px 0;box-shadow:0 3px 5px -5px #334155}
 .top:has(.page-title){position:sticky;top:0;z-index:30;background:#fff;padding:12px 0;box-shadow:0 3px 5px -5px #334155}
 
-@media(min-width:1500px){main{padding:0 24px}.card{padding:22px}}
 @media(max-width:600px){
   main{margin:10px auto}
   .card{padding:12px}
@@ -251,6 +249,7 @@ input[type=number]{width:105px}
         <div class="controls">
           <button id="openPeriodButton" class="success-btn">Open month</button>
           <button id="closePeriodButton" class="secondary">Close month</button>
+          <button id="reopenPeriodButton" class="secondary">Reopen month</button>
         </div>
       </div>
 
@@ -260,8 +259,6 @@ input[type=number]{width:105px}
         <div class="stat">Monthly cash received<strong id="monthlyCashTotal">ETB 0</strong></div>
         <div class="stat">Total cash received<strong id="cashTotal">ETB 0</strong></div>
       </div>
-
-      <input id="collectionSearch" type="search" placeholder="Search member ID or name" style="width:100%;max-width:420px;margin:8px 0">
 
       <p class="notice">Monthly dues show previous outstanding arrears separately from the selected month's due. The total monthly due is available for one receipt. Monthly contributions must be full ETB 200 units and are allocated to the oldest unpaid months first. Record assessed penalty, registration and other dues where applicable.</p>
 
@@ -322,7 +319,7 @@ input[type=number]{width:105px}
 
     <div class="controls">
       <div class="field">
-        <label>Receipt month</label>
+        <label>Receipt date month</label>
         <select id="paymentMonthFilter">
           <option value="1">January</option>
           <option value="2">February</option>
@@ -356,7 +353,8 @@ input[type=number]{width:105px}
       <table>
         <thead>
           <tr>
-            <th>Date</th>
+            <th>Receipt date</th>
+            <th>Collection month</th>
             <th>Receipt</th>
             <th>Member</th>
             <th>Total</th>
@@ -390,8 +388,6 @@ input[type=number]{width:105px}
       <div class="stat">Unapplied credit<strong>ETB 0</strong></div>
     </div>
 
-    <input id="arrearsSearch" type="search" placeholder="Search member ID or name" style="width:100%;max-width:420px;margin:8px 0">
-
     <div class="table-wrap" style="margin-top:14px">
       <table>
         <thead>
@@ -422,8 +418,6 @@ input[type=number]{width:105px}
     <p class="notice">This creates pending review records only. It does not deactivate members or cancel obligations.</p>
     <p id="committeeMessage" class="muted"></p>
 
-    <input id="committeeSearch" type="search" placeholder="Search member ID or name" style="width:100%;max-width:420px;margin:8px 0">
-
     <div class="table-wrap">
       <table>
         <thead>
@@ -432,7 +426,7 @@ input[type=number]{width:105px}
             <th>Review date</th>
             <th>Missed months</th>
             <th>Outstanding balance</th>
-            <th>Last payment date</th>
+            <th>Last payment</th>
             <th>Status</th>
             <th>Decision / action</th>
           </tr>
@@ -453,9 +447,7 @@ input[type=number]{width:105px}
 </div>
 
 <script>
-'use strict';
-
-const SUPABASE_URL='https://eyxqqfbjfxzxrkbzoesp.supabase.co',
+'use strict';const SUPABASE_URL='https://eyxqqfbjfxzxrkbzoesp.supabase.co',
 SUPABASE_KEY='sb_publishable_pfOfWQyDEgNTXZzEV0YJ_A_BSX0TFqI',
 db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY),
 $=id=>document.getElementById(id);
@@ -604,7 +596,7 @@ async function deactivateMember(m){
 
 /* Calculate all active monthly obligations through the selected month. Existing active allocations reduce each obligation. */
 async function getLimits(memberId){
-  const {data:rpcData,error:rpcError}=await db.rpc('get_member_receipt_limits',{p_member_id:memberId});
+  const {data:rpcData,error:rpcError}=await db.rpc('get_member_receipt_limits',{p_member_id:memberId,p_collection_period_id:period?.id||null});
   if(rpcError)throw rpcError;
   const x=Array.isArray(rpcData)?rpcData[0]:rpcData;
   let previousArrears=0,currentMonth=0;
@@ -679,24 +671,26 @@ async function loadMonth(){
     await loadPeriodPayments();
     $('collectionDate').value=period.collection_date||localDateString();
     $('collectionDate').disabled=period.status!=='draft';
-    $('periodStatus').textContent=`${monthName(y,m)} — ${period.status.toUpperCase()}`;
-    $('periodStatus').className='muted '+(period.status==='open'?'status-open':period.status==='closed'?'status-closed':'');
+    const transactionOpen=period.status==='open'&&!period.correction_locked;
+    const frozen=period.status==='open'&&period.correction_locked;
+    $('periodStatus').textContent=`${monthName(y,m)} — ${frozen?'OPEN · FROZEN FOR CORRECTION':period.status.toUpperCase()}${period.collection_date?' · Collection date: '+displayDate(period.collection_date):''}`;
+    $('periodStatus').className='muted '+(transactionOpen?'status-open':period.status==='closed'?'status-closed':'');
     $('openPeriodButton').disabled=period.status!=='draft';
-    $('closePeriodButton').disabled=period.status!=='open';
+    $('closePeriodButton').disabled=!transactionOpen;
+    $('reopenPeriodButton').disabled=period.status!=='closed';
     await loadReceiptLimits();
     renderCollection();
     $('editor').classList.remove('hidden');
-    msg('collectionMessage',period.status==='open'?'Month is open. Record individual member payments below.':period.status==='closed'?'Month is closed. Unpaid obligations remain payable through later open months.':'Draft period. Open it to create monthly obligations.','success');
+    msg('collectionMessage',transactionOpen?'Month is open. Record individual member payments below.':frozen?'This month is temporarily frozen while an earlier month is being corrected.':period.status==='closed'?'Month is closed. Reopen it only if no later month has been closed.':'Draft period. Open it to create monthly obligations.','success');
   }catch(e){
     msg('collectionMessage','Could not load month: '+errText(e),'error');
   }
 }
 
 async function loadPeriodPayments(){
-  let start=`${period.collection_year}-${String(period.collection_month).padStart(2,'0')}-01`,
-  end=new Date(period.collection_year,period.collection_month,0).getDate(),
-  endDate=`${period.collection_year}-${String(period.collection_month).padStart(2,'0')}-${String(end).padStart(2,'0')}`;
-  let {data,error}=await db.from('member_payments').select('id,member_id,amount_received,monthly_contribution_amount,penalty_amount,registration_amount,other_amount,status,payment_date').gte('payment_date',start).lte('payment_date',endDate);
+  let {data,error}=await db.from('member_payments')
+    .select('id,member_id,collection_period_id,amount_received,monthly_contribution_amount,penalty_amount,registration_amount,other_amount,status,payment_date')
+    .eq('collection_period_id',period.id);
   if(error)throw error;
   periodPayments=data||[];
 }
@@ -706,6 +700,10 @@ async function loadReceiptLimits(){
   let active=members.filter(m=>m.status==='active');
   let results=await Promise.all(active.map(async m=>[m.id,await getLimits(m.id)]));
   results.forEach(([id,x])=>receiptLimits.set(id,x));
+}
+
+function periodCanAcceptTransactions(){
+  return Boolean(period&&period.status==='open'&&!period.correction_locked);
 }
 
 function makeInput(cls,value,type='number',step='.01',placeholder=''){
@@ -776,10 +774,8 @@ function updateCollectionStats(){
 function renderCollection(){
   let tb=$('collectionRows');
   tb.replaceChildren();
-  let search=($('collectionSearch')?.value||'').toLowerCase().trim();
   members.forEach((m,i)=>{
     if(m.status!=='active')return;
-    if(search&&!(m.member_code+' '+m.full_name).toLowerCase().includes(search))return;
     let rec=getRecord(m.id),
     lim=receiptLimits.get(m.id)||{previousArrears:0,currentMonth:0,monthly:0,penalty:0,registration:0,other:0},
     tr=document.createElement('tr');
@@ -819,7 +815,7 @@ function renderCollection(){
     td=document.createElement('td');
     td.className='group-cash-cell';
     let monthlyInput=makeInput('cash-monthly',0,'number','200');
-    monthlyInput.disabled=period.status!=='open'||lim.monthly<=0;
+    monthlyInput.disabled=!periodCanAcceptTransactions()||lim.monthly<=0;
     monthlyInput.title=lim.monthly<=0?'No outstanding monthly contribution is available.':'';
     td.appendChild(monthlyInput);
     tr.appendChild(td);
@@ -848,12 +844,12 @@ function renderCollection(){
     let b=document.createElement('button');
     b.textContent=lim.monthly>0?'Approve & issue receipt':'Record other payment';
     b.className=lim.monthly>0?'success-btn':'other-payment-btn';
-    b.disabled=period.status!=='open';
+    b.disabled=!periodCanAcceptTransactions();
     b.onclick=()=>approveMemberPayment(m,tr,b);
     td.appendChild(b);
     tr.appendChild(td);
 
-    if(period.status!=='open')tr.querySelectorAll('input').forEach(x=>x.disabled=true);
+    if(!periodCanAcceptTransactions())tr.querySelectorAll('input').forEach(x=>x.disabled=true);
     tb.appendChild(tr);
   });
   updateCollectionStats();
@@ -873,6 +869,7 @@ async function nextReceiptNumber(date){
 }
 
 async function approveMemberPayment(member,tr,button){
+  if(!periodCanAcceptTransactions())return;
   let v=rowValues(tr),total=v.monthly+v.cashPenalty+v.cashRegistration+v.cashOther;
   if(total<=0){
     await notify('Enter at least one cash receipt component.','warning');
@@ -887,12 +884,8 @@ async function approveMemberPayment(member,tr,button){
     return;
   }
   let lim=receiptLimits.get(member.id)||{monthly:0,penalty:0,registration:0,other:0};
-  if(v.monthly>lim.monthly||v.cashPenalty>lim.penalty||v.cashRegistration>lim.registration||v.cashOther>lim.other){
-    await notify(`Cash entered exceeds eligible dues.
-Monthly available: ${money(lim.monthly)}
-Penalty available: ${money(lim.penalty)}
-Registration available: ${money(lim.registration)}
-Other available: ${money(lim.other)}`,'warning');
+  if(v.monthly>lim.monthly){
+    await notify(`Monthly cash exceeds eligible outstanding contributions. Available: ${money(lim.monthly)}`,'warning');
     return;
   }
   let ok=await showModal('Confirm member payment',`Member: ${member.member_code} — ${member.full_name}
@@ -907,12 +900,15 @@ TOTAL CASH: ${money(total)}
 
 Approve this payment and issue its official receipt?`,[
     {label:'Cancel',kind:'secondary',value:false},
-    {label:'Approve payment',kind:'primary',value:true}
-  ]);
+    {label:'Approve payment',kind:'primary',value:true}]);
   if(!ok)return;
   button.disabled=true;
   try{
     await saveAssessment(member,tr);
+    const updatedLimits=await getLimits(member.id);
+    if(v.cashPenalty>updatedLimits.penalty||v.cashRegistration>updatedLimits.registration||v.cashOther>updatedLimits.other){
+      throw new Error(`Cash entered exceeds assessed unpaid dues. Available penalty: ${money(updatedLimits.penalty)}; registration: ${money(updatedLimits.registration)}; other: ${money(updatedLimits.other)}.`);
+    }
     let paymentDate=$('collectionDate').value||localDateString();
     if(paymentDate>localDateString())throw new Error('Payment date cannot be in the future.');
     let receipt=await nextReceiptNumber(paymentDate);
@@ -926,7 +922,8 @@ Approve this payment and issue its official receipt?`,[
       p_penalty_amount:v.cashPenalty,
       p_registration_amount:v.cashRegistration,
       p_other_amount:v.cashOther,
-      p_other_note:v.cashNote||null
+      p_other_note:v.cashNote||null,
+      p_collection_period_id:period.id
     });
     if(error)throw error;
     let result=Array.isArray(data)?data[0]:data;
@@ -942,27 +939,25 @@ Unapplied amount: ${money(result?.unapplied_amount??0)}`);
   }catch(e){
     await notify('Payment was not completed: '+errText(e),'error');
   }finally{
-    button.disabled=period.status!=='open';
+    button.disabled=!periodCanAcceptTransactions();
   }
 }
 
 async function openPeriod(){
   if(!period||period.status!=='draft')return;
-  let ok=await showModal('Open monthly collection',`Open ${monthName(period.collection_year,period.collection_month)}? This creates applicable ETB 200 obligations for active members.`,[
+  let collectionDate=$('collectionDate').value;
+  if(!collectionDate||collectionDate>localDateString()){
+    await notify('Enter a valid collection date that is not in the future.','warning');
+    return;
+  }
+  let ok=await showModal('Open monthly collection',`Open ${monthName(period.collection_year,period.collection_month)} with collection date ${displayDate(collectionDate)}? This date will be fixed for the period and its receipts. Applicable ETB 200 obligations will be created.`,[
     {label:'Cancel',kind:'secondary',value:false},
     {label:'Open month',value:true}
   ]);
   if(!ok)return;
-  let collectionDate=$('collectionDate').value;
-  if(!collectionDate||collectionDate>localDateString()){
-    msg('collectionMessage','Set a valid collection date that is not in the future before opening the month.','error');
-    return;
-  }
   let b=$('openPeriodButton');
   b.disabled=true;
-  let savedDate=await db.from('collection_periods').update({collection_date:collectionDate}).eq('id',period.id).eq('status','draft');
-  if(savedDate.error){b.disabled=false;msg('collectionMessage','Could not save collection date: '+savedDate.error.message,'error');return;}
-  let {error}=await db.rpc('open_collection_period',{p_period_id:period.id});
+  let {error}=await db.rpc('open_collection_period',{p_period_id:period.id,p_collection_date:collectionDate});
   if(error){
     b.disabled=false;
     msg('collectionMessage','Could not open month: '+error.message,'error');
@@ -974,7 +969,7 @@ async function openPeriod(){
 }
 
 async function closePeriod(){
-  if(!period||period.status!=='open')return;
+  if(!periodCanAcceptTransactions())return;
   let ok=await showModal('Close monthly collection',`Close ${monthName(period.collection_year,period.collection_month)}? Unpaid balances will remain outstanding and can be paid later.`,[
     {label:'Cancel',kind:'secondary',value:false},
     {label:'Close month',value:true}
@@ -990,17 +985,36 @@ async function closePeriod(){
   await notify('Month closed. Outstanding obligations have been retained.');
 }
 
+async function reopenPeriod(){
+  if(!period||period.status!=='closed')return;
+  let ok=await showModal('Reopen collection month',`Reopen ${monthName(period.collection_year,period.collection_month)} for correction? If a later month is currently open, it will be temporarily frozen. If a later month is already closed, reopening will be rejected.`,[
+    {label:'Cancel',kind:'secondary',value:false},
+    {label:'Reopen month',kind:'danger',value:true}
+  ]);
+  if(!ok)return;
+  let {error}=await db.rpc('reopen_collection_period',{p_period_id:period.id,p_remarks:null});
+  if(error){
+    msg('collectionMessage','Could not reopen month: '+error.message,'error');
+    return;
+  }
+  await loadMonth();
+  await loadArrears();
+  await notify('Month reopened. Any later open month is frozen until this correction is closed.');
+}
+
 async function loadPayments(){
   if(!membersLoaded)await loadMembers();
   if(!paymentFilterInitialized){
-    let {data}=await db.from('collection_periods').select('collection_year,collection_month').eq('status','open').order('collection_year',{ascending:false}).order('collection_month',{ascending:false}).limit(1).maybeSingle();
-    let d=new Date(),y=data?.collection_year||d.getFullYear(),m=data?.collection_month||d.getMonth()+1;
+    let {data}=await db.from('collection_periods').select('collection_year,collection_month,collection_date').eq('status','open').eq('correction_locked',false).order('collection_year',{ascending:false}).order('collection_month',{ascending:false}).limit(1).maybeSingle();
+    let d=new Date(),receiptDate=data?.collection_date,
+    y=receiptDate?Number(String(receiptDate).slice(0,4)):(data?.collection_year||d.getFullYear()),
+    m=receiptDate?Number(String(receiptDate).slice(5,7)):(data?.collection_month||d.getMonth()+1);
     $('paymentYearFilter').value=y;
     $('paymentMonthFilter').value=String(m);
     paymentFilterInitialized=true;
   }
   msg('paymentsListMessage','Loading receipts...');
-  let q=db.from('member_payments').select('id,member_id,receipt_number,payment_date,amount_received,monthly_contribution_amount,penalty_amount,registration_amount,other_amount,other_note,payment_method,status,reversal_reason').order('payment_date',{ascending:false}).limit(1000);
+  let q=db.from('member_payments').select('id,member_id,collection_period_id,receipt_number,payment_date,amount_received,monthly_contribution_amount,penalty_amount,registration_amount,other_amount,other_note,payment_method,status,reversal_reason').order('payment_date',{ascending:false}).limit(1000);
   let month=$('paymentMonthFilter').value,year=Number($('paymentYearFilter').value);
   if(month!=='all'){
     if(!Number.isInteger(year)||year<2020||year>2100){
@@ -1016,6 +1030,14 @@ async function loadPayments(){
     return;
   }
   paymentData=data||[];
+  const periodIds=[...new Set(paymentData.map(p=>p.collection_period_id).filter(Boolean))];
+  const periodLabels=new Map();
+  if(periodIds.length){
+    const {data:periodRows,error:periodError}=await db.from('collection_periods').select('id,collection_year,collection_month').in('id',periodIds);
+    if(periodError){msg('paymentsListMessage','Could not load collection months: '+periodError.message,'error');return;}
+    (periodRows||[]).forEach(cp=>periodLabels.set(cp.id,monthName(cp.collection_year,cp.collection_month)));
+  }
+  paymentData=paymentData.map(p=>({...p,collection_month_label:periodLabels.get(p.collection_period_id)||'—'}));
   renderPayments();
   msg('paymentsListMessage',paymentData.length+' receipt(s) loaded.');
 }
@@ -1028,7 +1050,7 @@ function renderPayments(){
     return [p.receipt_number,m.member_code,m.full_name].some(v=>String(v||'').toLowerCase().includes(q));
   }).forEach(p=>{
     let m=members.find(x=>x.id===p.member_id)||{},tr=document.createElement('tr');
-    [displayDate(p.payment_date),p.receipt_number,(m.member_code||'')+' — '+(m.full_name||'Unknown'),money(p.amount_received),money(p.monthly_contribution_amount),money(p.penalty_amount),money(p.registration_amount),money(p.other_amount)+(p.other_note?' — '+p.other_note:'')].forEach(v=>{
+    [displayDate(p.payment_date),p.collection_month_label||'—',p.receipt_number,(m.member_code||'')+' — '+(m.full_name||'Unknown'),money(p.amount_received),money(p.monthly_contribution_amount),money(p.penalty_amount),money(p.registration_amount),money(p.other_amount)+(p.other_note?' — '+p.other_note:'')].forEach(v=>{
       let td=document.createElement('td');
       td.textContent=v??'';
       tr.appendChild(td);
@@ -1077,7 +1099,8 @@ async function showReceiptDetails(p){
   let member=members.find(x=>x.id===p.member_id)||{};
   await showModal('Receipt details',`Receipt: ${p.receipt_number}
 Member: ${member.member_code||''} — ${member.full_name||''}
-Date: ${displayDate(p.payment_date)}
+Receipt date: ${displayDate(p.payment_date)}
+Collection month: ${p.collection_month_label||'—'}
 Total: ${money(p.amount_received)}
 Monthly contribution: ${money(p.monthly_contribution_amount)}
 Penalty: ${money(p.penalty_amount)}
@@ -1162,8 +1185,7 @@ async function loadArrears(){
 function renderArrears(){
   let tb=$('arrearsRows');
   tb.replaceChildren();
-  let q=($('arrearsSearch')?.value||'').toLowerCase().trim();
-  arrearsData.filter(x=>Number(x.outstanding_months||0)>0&&[x.member_code,x.full_name].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>Number(b.outstanding_balance||0)-Number(a.outstanding_balance||0)).forEach(x=>{
+  arrearsData.filter(x=>Number(x.outstanding_months||0)>0).sort((a,b)=>Number(b.outstanding_balance||0)-Number(a.outstanding_balance||0)).forEach(x=>{
     let tr=document.createElement('tr'),oldest=x.oldest_outstanding_month||'—';
     if(/^\d{4}-\d{2}/.test(String(oldest))){
       let [y,m]=String(oldest).slice(0,7).split('-');
@@ -1198,7 +1220,11 @@ async function loadCommitteeReviews(){
     msg('committeeMessage',error.message,'error');
     return;
   }
-  reviewData=data||[];
+  reviewData=(data||[]).sort((a,b)=>{
+    const codeA=members.find(m=>m.id===a.member_id)?.member_code||'',
+    codeB=members.find(m=>m.id===b.member_id)?.member_code||'';
+    return codeA.localeCompare(codeB,undefined,{numeric:true,sensitivity:'base'});
+  });
   renderCommittee();
   msg('committeeMessage',reviewData.length+' review record(s) loaded.');
 }
@@ -1206,8 +1232,7 @@ async function loadCommitteeReviews(){
 function renderCommittee(){
   let tb=$('committeeRows');
   tb.replaceChildren();
-  let q=($('committeeSearch')?.value||'').toLowerCase().trim();
-  [...reviewData].sort((a,b)=>{let ma=members.find(x=>x.id===a.member_id)||{},mb=members.find(x=>x.id===b.member_id)||{};return String(ma.member_code||'').localeCompare(String(mb.member_code||''),undefined,{numeric:true});}).filter(r=>{let m=members.find(x=>x.id===r.member_id)||{};return [m.member_code,m.full_name].some(v=>String(v||'').toLowerCase().includes(q));}).forEach(r=>{
+  reviewData.forEach(r=>{
     let m=members.find(x=>x.id===r.member_id)||{},tr=document.createElement('tr');
     [`${m.member_code||'Unknown'} — ${m.full_name||''}`,displayDate(r.review_date),r.missed_months,money(r.outstanding_balance),displayDate(r.last_payment_date),r.status].forEach(v=>{
       let td=document.createElement('td');
@@ -1237,7 +1262,6 @@ async function recordDecision(r,s,inp,b){
   }
   if(s.value==='Other committee decision'&&!inp.value.trim()){
     await notify('Remarks are required for Other committee decision.','warning');
-    inp.focus();
     return;
   }
   if(!await showModal('Confirm decision','Record this committee decision?',[
@@ -1251,9 +1275,7 @@ async function recordDecision(r,s,inp,b){
     msg('committeeMessage',error.message,'error');
     return;
   }
-  let y=window.scrollY;
   await loadCommitteeReviews();
-  window.scrollTo(0,y);
 }
 
 function showView(v){
@@ -1340,12 +1362,10 @@ $('cancelAddMemberButton').onclick=()=>{
 $('addMemberForm').onsubmit=addMember;
 $('refreshButton').onclick=loadMembers;
 $('memberSearch').oninput=renderMembers;
-$('collectionSearch').oninput=renderCollection;
-$('arrearsSearch').oninput=renderArrears;
-$('committeeSearch').oninput=renderCommittee;
 $('loadButton').onclick=loadMonth;
 $('openPeriodButton').onclick=openPeriod;
 $('closePeriodButton').onclick=closePeriod;
+$('reopenPeriodButton').onclick=reopenPeriod;
 $('refreshPaymentsButton').onclick=loadPayments;
 $('paymentSearch').oninput=renderPayments;
 $('paymentMonthFilter').onchange=loadPayments;

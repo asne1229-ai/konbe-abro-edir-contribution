@@ -270,11 +270,17 @@ input[type=number]{width:105px}
       <div class="stats">
         <div class="stat">Applicable members<strong id="applicableCount">0</strong></div>
         <div class="stat">Monthly obligations<strong id="monthlyTotal">ETB 0</strong></div>
-        <div class="stat">Monthly cash received<strong id="monthlyCashTotal">ETB 0</strong></div>
-        <div class="stat">Total cash received<strong id="cashTotal">ETB 0</strong></div>
+        <div class="stat"><span id="monthlyCashLabel">Monthly cash received</span><strong id="monthlyCashTotal">ETB 0</strong></div>
+        <div class="stat"><span id="totalCashLabel">Total cash received</span><strong id="cashTotal">ETB 0</strong></div>
       </div>
 
       <p class="notice">Monthly dues show previous outstanding arrears separately from the selected month's due. The total monthly due is available for one receipt. Monthly contributions must be full ETB 200 units and are allocated to the oldest unpaid months first. Record assessed penalty, registration and other dues where applicable.</p>
+
+      <div class="controls" style="margin:12px 0">
+        <button id="saveBatchDraftButton" class="secondary" disabled>Save draft</button>
+        <button id="finalizeBatchButton" class="success-btn" disabled>Finalize &amp; close month</button>
+        <span id="batchDraftStatus" class="muted small">Save your entries before finalizing.</span>
+      </div>
 
       <p class="monthly-group-note">
         <b style="color:#245b99">Blue:</b> Dues &nbsp;
@@ -290,7 +296,6 @@ input[type=number]{width:105px}
               <th colspan="6" class="group-dues-head">DUES</th>
               <th colspan="3" class="group-assess-head">ASSESSMENT</th>
               <th colspan="5" class="group-cash-head">CASH RECEIVED</th>
-              <th></th>
             </tr>
             <tr>
               <th>No.</th>
@@ -311,7 +316,6 @@ input[type=number]{width:105px}
               <th>Cash registration</th>
               <th>Cash other</th>
               <th>Other cash description</th>
-              <th>Action</th>
             </tr>
           </thead>
           <tbody id="collectionRows"></tbody>
@@ -457,7 +461,7 @@ SUPABASE_KEY='sb_publishable_pfOfWQyDEgNTXZzEV0YJ_A_BSX0TFqI',
 db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY),
 $=id=>document.getElementById(id);
 
-let members=[],membersLoaded=false,period=null,records=[],paymentData=[],arrearsData=[],reviewData=[],receiptLimits=new Map(),periodPayments=[],paymentFilterInitialized=false;
+let members=[],membersLoaded=false,period=null,records=[],paymentData=[],arrearsData=[],reviewData=[],receiptLimits=new Map(),periodPayments=[],paymentFilterInitialized=false,batchDirty=false;
 
 const msg=(id,s,c='')=>{$(id).textContent=s;$(id).className=c},
 money=n=>'ETB '+Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2}),
@@ -684,7 +688,7 @@ async function getLimits(memberId){
   const {data:rpcData,error:rpcError}=await db.rpc('get_member_receipt_limits',{p_member_id:memberId,p_collection_period_id:period?.id||null});
   if(rpcError)throw rpcError;
   const x=Array.isArray(rpcData)?rpcData[0]:rpcData;
-  let previousArrears=0,currentMonth=0;
+  let previousArrears=0,currentMonth=0,hasCurrentObligation=false;
   if(period){
     const {data:obligations,error:obligationError}=await db.from('member_contribution_obligations')
       .select('id,contribution_year,contribution_month,amount_due')
@@ -692,8 +696,8 @@ async function getLimits(memberId){
       .order('contribution_year',{ascending:true})
       .order('contribution_month',{ascending:true});
     if(obligationError)throw obligationError;
-    const selectedKey=Number(period.collection_year)*12+Number(period.collection_month);
-    const eligible=(obligations||[]).filter(o=>Number(o.contribution_year)*12+Number(o.contribution_month)<=selectedKey);
+    const selectedKey=Number(period.collection_year)*12+Number(period.collection_month),
+    eligible=(obligations||[]).filter(o=>Number(o.contribution_year)*12+Number(o.contribution_month)<=selectedKey);
     if(eligible.length){
       const ids=eligible.map(o=>o.id);
       const {data:allocations,error:allocationError}=await db.from('payment_allocations')
@@ -704,9 +708,15 @@ async function getLimits(memberId){
       eligible.forEach(o=>{
         const outstanding=Math.max(0,num(o.amount_due)-(paid.get(o.id)||0)),
         key=Number(o.contribution_year)*12+Number(o.contribution_month);
-        if(key===selectedKey)currentMonth+=outstanding;
+        if(key===selectedKey){currentMonth+=outstanding;hasCurrentObligation=true;}
         else if(key<selectedKey)previousArrears+=outstanding;
       });
+    }
+    const member=members.find(m=>m.id===memberId),
+    joined=member?.joined_on?ethCollectionPeriodParts(member.joined_on):[2019,1],
+    joinedKey=Number(joined[0])*12+Number(joined[1]);
+    if(period.status==='open'&&member?.status==='active'&&joinedKey<=selectedKey&&!hasCurrentObligation){
+      currentMonth=200;
     }
   }
   return {
@@ -754,6 +764,7 @@ async function loadMonth(){
   try{
     await loadPeriodRecords();
     await loadPeriodPayments();
+    batchDirty=false;
     $('collectionDateField').classList.toggle('hidden',period.status!=='draft');
     $('collectionDate').value=period.collection_date?ethDateInput(period.collection_date):'';
     $('collectionDate').disabled=period.status!=='draft';
@@ -767,7 +778,7 @@ async function loadMonth(){
     await loadReceiptLimits();
     renderCollection();
     $('editor').classList.remove('hidden');
-    msg('collectionMessage',transactionOpen?'Month is open. Record individual member payments below.':frozen?'This month is temporarily frozen while an earlier month is being corrected.':period.status==='closed'?'Month is closed. Reopen it only if no later month has been closed.':'Draft period. Open it to create monthly obligations.','success');
+    msg('collectionMessage',transactionOpen?'Monthly batch is open. Enter assessments and cash received, then save the draft. Obligations and receipts are created only when finalized.':frozen?'This month is temporarily frozen while an earlier month is being corrected.':period.status==='closed'?'Month finalized. Official receipts are available in the Payment Register. Reopen only if no later month has been closed.':'Draft period. Set the collection date and open it to prepare the batch.','success');
   }catch(e){
     msg('collectionMessage','Could not load month: '+errText(e),'error');
   }
@@ -845,16 +856,37 @@ async function saveAssessment(member,tr){
   return v;
 }
 
+function memberEligibleForPeriod(member){
+  if(!period||member.status!=='active')return false;
+  const joined=member.joined_on?ethCollectionPeriodParts(member.joined_on):[2019,1],
+  joinedKey=Number(joined[0])*12+Number(joined[1]),
+  selectedKey=Number(period.collection_year)*12+Number(period.collection_month);
+  return joinedKey<=selectedKey;
+}
+
+function updateBatchControls(){
+  const canEdit=periodCanAcceptTransactions();
+  $('saveBatchDraftButton').disabled=!canEdit||!batchDirty;
+  $('finalizeBatchButton').disabled=!canEdit||batchDirty;
+  $('batchDraftStatus').textContent=batchDirty
+    ?'Unsaved changes — save the draft before finalizing.'
+    :canEdit?'Draft saved. Finalization creates obligations and official receipts.':'';
+}
+
 function updateCollectionStats(){
-  let active=members.filter(m=>m.status==='active'),
-  applicable=active.filter(m=>m.joined_on?String(m.joined_on).slice(0,7)<=`${period.collection_year}-${String(period.collection_month).padStart(2,'0')}`:true),
+  const applicable=members.filter(memberEligibleForPeriod),
   obligation=applicable.length*200,
-  paid=periodPayments.filter(p=>p.status==='recorded').reduce((s,p)=>s+num(p.monthly_contribution_amount),0),
-  cash=periodPayments.filter(p=>p.status==='recorded').reduce((s,p)=>s+num(p.amount_received),0);
+  isOpen=periodCanAcceptTransactions(),
+  draftMonthly=records.reduce((sum,r)=>sum+num(r.cash_monthly_amount),0),
+  draftTotal=records.reduce((sum,r)=>sum+num(r.cash_monthly_amount)+num(r.cash_penalty_amount)+num(r.cash_registration_amount)+num(r.cash_other_amount),0),
+  paid=periodPayments.filter(p=>p.status==='recorded').reduce((sum,p)=>sum+num(p.monthly_contribution_amount),0),
+  cash=periodPayments.filter(p=>p.status==='recorded').reduce((sum,p)=>sum+num(p.amount_received),0);
   $('applicableCount').textContent=applicable.length;
   $('monthlyTotal').textContent=money(obligation);
-  $('monthlyCashTotal').textContent=money(paid);
-  $('cashTotal').textContent=money(cash);
+  $('monthlyCashLabel').textContent=isOpen?'Draft monthly cash entered':'Monthly cash received';
+  $('totalCashLabel').textContent=isOpen?'Draft cash total':'Total cash received';
+  $('monthlyCashTotal').textContent=money(isOpen?draftMonthly:paid);
+  $('cashTotal').textContent=money(isOpen?draftTotal:cash);
 }
 
 function renderCollection(){
@@ -864,6 +896,7 @@ function renderCollection(){
     if(m.status!=='active')return;
     let rec=getRecord(m.id),
     lim=receiptLimits.get(m.id)||{previousArrears:0,currentMonth:0,monthly:0,penalty:0,registration:0,other:0},
+    eligible=memberEligibleForPeriod(m),
     tr=document.createElement('tr');
     tr.dataset.id=m.id;
     function cell(v,cls=''){
@@ -900,45 +933,95 @@ function renderCollection(){
 
     td=document.createElement('td');
     td.className='group-cash-cell';
-    let monthlyInput=makeInput('cash-monthly',0,'number','200');
-    monthlyInput.disabled=!periodCanAcceptTransactions()||lim.monthly<=0;
+    let monthlyInput=makeInput('cash-monthly',rec.cash_monthly_amount||0,'number','200');
+    monthlyInput.disabled=!periodCanAcceptTransactions()||!eligible||lim.monthly<=0;
     monthlyInput.title=lim.monthly<=0?'No outstanding monthly contribution is available.':'';
     td.appendChild(monthlyInput);
     tr.appendChild(td);
 
     td=document.createElement('td');
     td.className='group-cash-cell';
-    td.appendChild(makeInput('cash-penalty',0));
+    td.appendChild(makeInput('cash-penalty',rec.cash_penalty_amount||0));
     tr.appendChild(td);
 
     td=document.createElement('td');
     td.className='group-cash-cell';
-    td.appendChild(makeInput('cash-registration',0));
+    td.appendChild(makeInput('cash-registration',rec.cash_registration_amount||0));
     tr.appendChild(td);
 
     td=document.createElement('td');
     td.className='group-cash-cell';
-    td.appendChild(makeInput('cash-other',0));
+    td.appendChild(makeInput('cash-other',rec.cash_other_amount||0));
     tr.appendChild(td);
 
     td=document.createElement('td');
     td.className='group-cash-cell';
-    td.appendChild(makeInput('cash-note','','text','','Description if other cash is entered'));
+    td.appendChild(makeInput('cash-note',rec.cash_other_note||rec.other_note||'','text','','Description if other amount is entered'));
     tr.appendChild(td);
 
-    td=document.createElement('td');
-    let b=document.createElement('button');
-    b.textContent=lim.monthly>0?'Approve & issue receipt':'Record other payment';
-    b.className=lim.monthly>0?'success-btn':'other-payment-btn';
-    b.disabled=!periodCanAcceptTransactions();
-    b.onclick=()=>approveMemberPayment(m,tr,b);
-    td.appendChild(b);
-    tr.appendChild(td);
-
-    if(!periodCanAcceptTransactions())tr.querySelectorAll('input').forEach(x=>x.disabled=true);
+    if(!periodCanAcceptTransactions()||!eligible)tr.querySelectorAll('input').forEach(x=>x.disabled=true);
     tb.appendChild(tr);
   });
   updateCollectionStats();
+  updateBatchControls();
+}
+
+function batchEntriesFromScreen(){
+  return [...$('collectionRows').querySelectorAll('tr')].map(tr=>{
+    const v=rowValues(tr);
+    return {
+      member_id:tr.dataset.id,
+      penalty_amount:v.penalty,
+      registration_amount:v.registration,
+      other_amount:v.other,
+      other_note:v.note||null,
+      cash_monthly_amount:v.monthly,
+      cash_penalty_amount:v.cashPenalty,
+      cash_registration_amount:v.cashRegistration,
+      cash_other_amount:v.cashOther,
+      cash_other_note:v.cashNote||v.note||null
+    };
+  });
+}
+
+async function saveBatchDraft(){
+  if(!periodCanAcceptTransactions())return false;
+  const rows=[...$('collectionRows').querySelectorAll('tr')];
+  for(const tr of rows){
+    const values=[...tr.querySelectorAll('input[type="number"]')].map(x=>x.value.trim());
+    if(values.some(v=>v!==''&&(!Number.isFinite(Number(v))||Number(v)<0))){
+      await notify('Amounts cannot be negative or invalid.','warning');
+      return false;
+    }
+    const v=rowValues(tr);
+    if(v.monthly%200!==0){
+      await notify('Monthly contribution must be in full ETB 200 units.','warning');
+      return false;
+    }
+    if((v.other>0||v.cashOther>0)&&!v.cashNote&&!v.note){
+      await notify('Enter a description for the other amount.','warning');
+      return false;
+    }
+  }
+  const b=$('saveBatchDraftButton');
+  b.disabled=true;
+  const {data,error}=await db.rpc('save_monthly_collection_batch_draft',{
+    p_period_id:period.id,
+    p_entries:batchEntriesFromScreen()
+  });
+  if(error){
+    msg('collectionMessage','Could not save draft: '+error.message,'error');
+    updateBatchControls();
+    return false;
+  }
+  batchDirty=false;
+  await loadPeriodRecords();
+  await loadReceiptLimits();
+  renderCollection();
+  $('batchDraftStatus').textContent=`Draft saved: ${data?.saved_rows??records.length} row(s). No receipts issued.`;
+  updateBatchControls();
+  await notify('Draft saved. No official receipts were issued and arrears have not changed.');
+  return true;
 }
 
 async function nextReceiptNumber(date){
@@ -1036,7 +1119,7 @@ async function openPeriod(){
     await notify('Enter a valid collection date that is not in the future.','warning');
     return;
   }
-  let ok=await showModal('Open monthly collection',`Open ${monthName(period.collection_year,period.collection_month)} with collection date ${displayDate(collectionDate)}? This date will be fixed for the period and its receipts. Applicable ETB 200 obligations will be created.`,[
+  let ok=await showModal('Open monthly collection',`Open ${monthName(period.collection_year,period.collection_month)} with collection date ${displayDate(collectionDate)}? This date will be fixed for the entire batch. You can save draft entries; obligations and official receipts will be created only when the batch is finalized.`,[
     {label:'Cancel',kind:'secondary',value:false},
     {label:'Open month',value:true}
   ]);
@@ -1051,24 +1134,43 @@ async function openPeriod(){
   }
   await loadMonth();
   await loadArrears();
-  await notify('Month opened. Applicable monthly obligations are now active.');
+  await notify('Monthly batch opened. No obligations or official receipts have been created yet.');
 }
 
-async function closePeriod(){
+async function finalizeBatch(){
   if(!periodCanAcceptTransactions())return;
-  let ok=await showModal('Close monthly collection',`Close ${monthName(period.collection_year,period.collection_month)}? Unpaid balances will remain outstanding and can be paid later.`,[
+  if(batchDirty){
+    await notify('Save the draft before finalizing the month.','warning');
+    return;
+  }
+  const draftCash=records.reduce((sum,r)=>sum+num(r.cash_monthly_amount)+num(r.cash_penalty_amount)+num(r.cash_registration_amount)+num(r.cash_other_amount),0),
+  receiptCount=records.filter(r=>num(r.cash_monthly_amount)+num(r.cash_penalty_amount)+num(r.cash_registration_amount)+num(r.cash_other_amount)>0).length;
+  let ok=await showModal('Finalize monthly collection',`Finalize ${monthName(period.collection_year,period.collection_month)} using collection date ${displayDate(period.collection_date)}?
+
+Applicable members: ${$('applicableCount').textContent}
+Official receipts to create: ${receiptCount}
+Cash to record: ${money(draftCash)}
+
+This will create the monthly obligations, issue official receipts for cash entries, allocate monthly contributions oldest-first, and close the month. This action is atomic.`,[
     {label:'Cancel',kind:'secondary',value:false},
-    {label:'Close month',value:true}
+    {label:'Finalize month',kind:'primary',value:true}
   ]);
   if(!ok)return;
-  let {error}=await db.rpc('close_collection_period',{p_period_id:period.id,p_remarks:null});
+  const b=$('finalizeBatchButton');
+  b.disabled=true;
+  const {data,error}=await db.rpc('finalize_monthly_collection_batch',{
+    p_period_id:period.id,
+    p_collection_date:period.collection_date,
+    p_remarks:null
+  });
   if(error){
-    msg('collectionMessage','Could not close month: '+error.message,'error');
+    msg('collectionMessage','Could not finalize monthly collection: '+error.message,'error');
+    updateBatchControls();
     return;
   }
   await loadMonth();
-  await loadArrears();
-  await notify('Month closed. Outstanding obligations have been retained.');
+  await Promise.all([loadArrears(),loadPayments()]);
+  await notify(`Month finalized. ${data?.receipts_created??receiptCount} official receipt(s) created. Cash received: ${money(data?.cash_received??draftCash)}.`);
 }
 
 async function reopenPeriod(){
@@ -1078,7 +1180,7 @@ async function reopenPeriod(){
     {label:'Reopen month',kind:'danger',value:true}
   ]);
   if(!ok)return;
-  let {error}=await db.rpc('reopen_collection_period',{p_period_id:period.id,p_remarks:null});
+  let {error}=await db.rpc('reopen_monthly_collection_batch',{p_period_id:period.id,p_remarks:null});
   if(error){
     msg('collectionMessage','Could not reopen month: '+error.message,'error');
     return;
@@ -1457,7 +1559,10 @@ $('collectionDate').oninput=()=>{
   if(period&&period.status==='draft')$('openPeriodButton').disabled=!parseEthDate($('collectionDate').value);
 };
 $('openPeriodButton').onclick=openPeriod;
-$('closePeriodButton').onclick=closePeriod;
+$('closePeriodButton').onclick=finalizeBatch;
+$('saveBatchDraftButton').onclick=saveBatchDraft;
+$('finalizeBatchButton').onclick=finalizeBatch;
+$('collectionRows').addEventListener('input',()=>{batchDirty=true;updateBatchControls();});
 $('reopenPeriodButton').onclick=reopenPeriod;
 $('refreshPaymentsButton').onclick=loadPayments;
 $('paymentSearch').oninput=renderPayments;

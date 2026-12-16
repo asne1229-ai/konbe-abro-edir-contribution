@@ -489,7 +489,7 @@ $=id=>document.getElementById(id);
 let members=[],membersLoaded=false,period=null,records=[],paymentData=[],arrearsData=[],reviewData=[],receiptLimits=new Map(),periodPayments=[],paymentFilterInitialized=false,batchDirty=false;
 
 const msg=(id,s,c='')=>{
-  if(c==='error'||c==='success'||c==='warning'){
+  if(c==='error'||c==='success'||c==='warning'||c==='info'){
     $(id).textContent='';
     $(id).className='muted';
     notify(s,c);
@@ -615,7 +615,7 @@ function showModal(title,text,buttons=[{label:'OK',kind:'primary'}]){
 }
 
 function notify(text,kind='success'){
-  showModal(kind==='error'?'Error':kind==='warning'?'Please note':'Completed',text);
+  showModal(kind==='error'?'Error':kind==='warning'?'Please note':kind==='info'?'Information':'Completed',text);
 }
 
 function errText(e){
@@ -1369,7 +1369,7 @@ async function runReport(){
   if(currentReport.rows.length){
     msg('reportMessage','Report generated successfully.','success');
   }else{
-    msg('reportMessage','No data available for the selected criteria.','');
+    msg('reportMessage','No data available for the selected criteria.','info');
   }
  }catch(e){msg('reportMessage','Could not generate report: '+(e.message||e),'error');}finally{btn.disabled=false;}
 }

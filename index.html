@@ -187,7 +187,7 @@ input[type=number]{width:105px}
           <input id="newMemberName" type="text" maxlength="200" required style="width:280px">
         </div>
         <div class="field">
-          <label>Joining date</label>
+          <label>Joining date (Ethiopian)</label>
           <input id="newMemberJoinDate" type="text" placeholder="DD/MM/YYYY (E.C.)" required>
         </div>
         <button id="saveMemberButton">Save Member</button>
@@ -231,11 +231,11 @@ input[type=number]{width:105px}
         <select id="month"></select>
       </div>
       <div class="field">
-        <label>Year</label>
+        <label>Ethiopian year</label>
         <input id="year" type="number" min="2019" max="2100" style="width:115px">
       </div>
       <div id="collectionDateField" class="field hidden">
-        <label>Collection date <span class="required">*</span></label>
+        <label>Collection date (Ethiopian) <span class="required">*</span></label>
         <input id="collectionDate" type="text" placeholder="DD/MM/YYYY (E.C.)">
       </div>
       <button id="loadButton">Load month</button>
@@ -321,9 +321,9 @@ input[type=number]{width:105px}
       <div class="field">
         <label>Receipt date month (Ethiopian)</label>
         <select id="paymentMonthFilter">
-          <option value="1">መስከረም</option><option value="2">ጥቅምት</option><option value="3">ኅዳር</option><option value="4">ታኅሣሥ</option>
-          <option value="5">ጥር</option><option value="6">የካቲት</option><option value="7">መጋቢት</option><option value="8">ሚያዝያ</option>
-          <option value="9">ግንቦት</option><option value="10">ሰኔ</option><option value="11">ሐምሌ</option><option value="12">ነሐሴ</option>
+          <option value="1">መስከረም (Meskerem)</option><option value="2">ጥቅምት (Tikimt)</option><option value="3">ኅዳር (Hidar)</option><option value="4">ታኅሣሥ (Tahsas)</option>
+          <option value="5">ጥር (Tir)</option><option value="6">የካቲት (Yekatit)</option><option value="7">መጋቢት (Megabit)</option><option value="8">ሚያዝያ (Miyazya)</option>
+          <option value="9">ግንቦት (Ginbot)</option><option value="10">ሰኔ (Sene)</option><option value="11">ሐምሌ (Hamle)</option><option value="12">ነሐሴ (Nehase)</option>
           <option value="all">All history</option>
         </select>
       </div>
@@ -452,7 +452,7 @@ num=v=>{let n=Number(v);return Number.isFinite(n)&&n>=0?n:0};
 function localDateString(d=new Date()){
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
-const ETH_MONTHS=['መስከረም','ጥቅምት','ኅዳር','ታኅሣሥ','ጥር','የካቲት','መጋቢት','ሚያዝያ','ግንቦት','ሰኔ','ሐምሌ','ነሐሴ','ጳጉሜን'];
+const ETH_MONTHS=['መስከረም (Meskerem)','ጥቅምት (Tikimt)','ኅዳር (Hidar)','ታኅሣሥ (Tahsas)','ጥር (Tir)','የካቲት (Yekatit)','መጋቢት (Megabit)','ሚያዝያ (Miyazya)','ግንቦት (Ginbot)','ሰኔ (Sene)','ሐምሌ (Hamle)','ነሐሴ (Nehase)','ጳጉሜን (Pagume)'];
 function ethYearStart(y){
   let d=new Date(Date.UTC(2026,8,11)),cy=2019;
   while(cy<y){d.setUTCDate(d.getUTCDate()+(cy%4===0?366:365));cy++;}

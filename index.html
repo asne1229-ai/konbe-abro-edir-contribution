@@ -262,7 +262,7 @@ input[type=number]{width:105px}
         <p id="periodStatus" class="muted"></p>
         <div class="controls">
           <button id="openPeriodButton" class="success-btn">Open month</button>
-          <button id="closePeriodButton" class="secondary">Close month</button>
+          <button id="closePeriodButton" class="success-btn">Finalize &amp; close month</button>
           <button id="reopenPeriodButton" class="secondary">Reopen month</button>
         </div>
       </div>
@@ -278,7 +278,6 @@ input[type=number]{width:105px}
 
       <div class="controls" style="margin:12px 0">
         <button id="saveBatchDraftButton" class="secondary" disabled>Save draft</button>
-        <button id="finalizeBatchButton" class="success-btn" disabled>Finalize &amp; close month</button>
         <span id="batchDraftStatus" class="muted small">Save your entries before finalizing.</span>
       </div>
 
@@ -867,7 +866,7 @@ function memberEligibleForPeriod(member){
 function updateBatchControls(){
   const canEdit=periodCanAcceptTransactions();
   $('saveBatchDraftButton').disabled=!canEdit||!batchDirty;
-  $('finalizeBatchButton').disabled=!canEdit||batchDirty;
+  $('closePeriodButton').disabled=!canEdit||batchDirty;
   $('batchDraftStatus').textContent=batchDirty
     ?'Unsaved changes — save the draft before finalizing.'
     :canEdit?'Draft saved. Finalization creates obligations and official receipts.':'';
@@ -1156,7 +1155,7 @@ This will create the monthly obligations, issue official receipts for cash entri
     {label:'Finalize month',kind:'primary',value:true}
   ]);
   if(!ok)return;
-  const b=$('finalizeBatchButton');
+  const b=$('closePeriodButton');
   b.disabled=true;
   const {data,error}=await db.rpc('finalize_monthly_collection_batch',{
     p_period_id:period.id,
@@ -1168,7 +1167,12 @@ This will create the monthly obligations, issue official receipts for cash entri
     updateBatchControls();
     return;
   }
+  const finalizedDate=period.collection_date;
   await loadMonth();
+  const receiptPeriod=ethCollectionPeriodParts(finalizedDate);
+  $('paymentYearFilter').value=receiptPeriod[0];
+  $('paymentMonthFilter').value=String(receiptPeriod[1]);
+  paymentFilterInitialized=true;
   await Promise.all([loadArrears(),loadPayments()]);
   await notify(`Month finalized. ${data?.receipts_created??receiptCount} official receipt(s) created. Cash received: ${money(data?.cash_received??draftCash)}.`);
 }
@@ -1561,7 +1565,6 @@ $('collectionDate').oninput=()=>{
 $('openPeriodButton').onclick=openPeriod;
 $('closePeriodButton').onclick=finalizeBatch;
 $('saveBatchDraftButton').onclick=saveBatchDraft;
-$('finalizeBatchButton').onclick=finalizeBatch;
 $('collectionRows').addEventListener('input',()=>{batchDirty=true;updateBatchControls();});
 $('reopenPeriodButton').onclick=reopenPeriod;
 $('refreshPaymentsButton').onclick=loadPayments;

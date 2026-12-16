@@ -232,7 +232,7 @@ input[type=number]{width:105px}
       </div>
       <div class="field">
         <label>Year</label>
-        <input id="year" type="number" min="2020" max="2100" style="width:115px">
+        <input id="year" type="number" min="2019" max="2100" style="width:115px">
       </div>
       <div id="collectionDateField" class="field hidden">
         <label>Collection date <span class="required">*</span></label>
@@ -319,7 +319,7 @@ input[type=number]{width:105px}
 
     <div class="controls">
       <div class="field">
-        <label>Receipt date month</label>
+        <label>Receipt date month (Ethiopian)</label>
         <select id="paymentMonthFilter">
           <option value="1">መስከረም</option><option value="2">ጥቅምት</option><option value="3">ኅዳር</option><option value="4">ታኅሣሥ</option>
           <option value="5">ጥር</option><option value="6">የካቲት</option><option value="7">መጋቢት</option><option value="8">ሚያዝያ</option>
@@ -329,7 +329,7 @@ input[type=number]{width:105px}
       </div>
       <div class="field">
         <label>Year</label>
-        <input id="paymentYearFilter" type="number" min="2020" max="2100" style="width:115px">
+        <input id="paymentYearFilter" type="number" min="2019" max="2100" style="width:115px">
       </div>
       <div class="field">
         <label>Search receipt or member</label>
@@ -478,6 +478,15 @@ function parseEthDate(v){
   if(!m)return '';
   try{return ethToGregorian(Number(m[3]),Number(m[2]),Number(m[1]));}catch(e){return '';}
 }
+function ethDateInput(v){
+  if(!v)return '';
+  let [y,m,d]=ethParts(String(v).slice(0,10));
+  return `${d}/${m}/${y}`;
+}
+function ethCollectionPeriodParts(v){
+  let [y,m]=ethParts(v);
+  return m===13?[y+1,1]:[y,m];
+}
 function displayDate(v){
   if(!v)return '—';
   let [y,m,d]=ethParts(String(v).slice(0,10));
@@ -587,7 +596,7 @@ async function addMember(e){
     return;
   }
   $('newMemberName').value='';
-  $('newMemberJoinDate').value=displayDate(localDateString());
+  $('newMemberJoinDate').value=ethDateInput(localDateString());
   $('addMemberPanel').classList.add('hidden');
   await loadMembers();
   notify('New member added: '+code);
@@ -683,7 +692,7 @@ async function loadMonth(){
     await loadPeriodRecords();
     await loadPeriodPayments();
     $('collectionDateField').classList.toggle('hidden',period.status!=='draft');
-    $('collectionDate').value=period.collection_date?displayDate(period.collection_date):'';
+    $('collectionDate').value=period.collection_date?ethDateInput(period.collection_date):'';
     $('collectionDate').disabled=period.status!=='draft';
     const transactionOpen=period.status==='open'&&!period.correction_locked;
     const frozen=period.status==='open'&&period.correction_locked;
@@ -1020,8 +1029,8 @@ async function loadPayments(){
   if(!membersLoaded)await loadMembers();
   if(!paymentFilterInitialized){
     let {data}=await db.from('collection_periods').select('collection_year,collection_month,collection_date').eq('status','open').eq('correction_locked',false).order('collection_year',{ascending:false}).order('collection_month',{ascending:false}).limit(1).maybeSingle();
-    let todayParts=ethParts(localDateString()),receiptDate=data?.collection_date,
-    receiptParts=receiptDate?ethParts(receiptDate):todayParts,
+    let todayParts=ethCollectionPeriodParts(localDateString()),receiptDate=data?.collection_date,
+    receiptParts=receiptDate?ethCollectionPeriodParts(receiptDate):todayParts,
     y=data?.collection_year||receiptParts[0],m=data?.collection_month||receiptParts[1];
     $('paymentYearFilter').value=y;
     $('paymentMonthFilter').value=String(m);
@@ -1365,7 +1374,7 @@ $('committeeNav').onclick=async()=>{
 $('addMemberButton').onclick=()=>{
   $('addMemberPanel').classList.toggle('hidden');
   if(!$('addMemberPanel').classList.contains('hidden')){
-    $('newMemberJoinDate').value=displayDate(localDateString());
+    $('newMemberJoinDate').value=ethDateInput(localDateString());
     $('newMemberName').focus();
   }
 };

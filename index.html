@@ -188,7 +188,7 @@ input[type=number]{width:105px}
         </div>
         <div class="field">
           <label>Joining date</label>
-          <input id="newMemberJoinDate" type="date" required>
+          <input id="newMemberJoinDate" type="text" placeholder="DD/MM/YYYY (E.C.)" required>
         </div>
         <button id="saveMemberButton">Save Member</button>
         <button id="cancelAddMemberButton" type="button" class="secondary">Cancel</button>
@@ -236,7 +236,7 @@ input[type=number]{width:105px}
       </div>
       <div id="collectionDateField" class="field hidden">
         <label>Collection date <span class="required">*</span></label>
-        <input id="collectionDate" type="date">
+        <input id="collectionDate" type="text" placeholder="DD/MM/YYYY (E.C.)">
       </div>
       <button id="loadButton">Load month</button>
     </div>
@@ -321,18 +321,9 @@ input[type=number]{width:105px}
       <div class="field">
         <label>Receipt date month</label>
         <select id="paymentMonthFilter">
-          <option value="1">January</option>
-          <option value="2">February</option>
-          <option value="3">March</option>
-          <option value="4">April</option>
-          <option value="5">May</option>
-          <option value="6">June</option>
-          <option value="7">July</option>
-          <option value="8">August</option>
-          <option value="9">September</option>
-          <option value="10">October</option>
-          <option value="11">November</option>
-          <option value="12">December</option>
+          <option value="1">መስከረም</option><option value="2">ጥቅምት</option><option value="3">ኅዳር</option><option value="4">ታኅሣሥ</option>
+          <option value="5">ጥር</option><option value="6">የካቲት</option><option value="7">መጋቢት</option><option value="8">ሚያዝያ</option>
+          <option value="9">ግንቦት</option><option value="10">ሰኔ</option><option value="11">ሐምሌ</option><option value="12">ነሐሴ</option>
           <option value="all">All history</option>
         </select>
       </div>
@@ -461,16 +452,38 @@ num=v=>{let n=Number(v);return Number.isFinite(n)&&n>=0?n:0};
 function localDateString(d=new Date()){
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
-
+const ETH_MONTHS=['መስከረም','ጥቅምት','ኅዳር','ታኅሣሥ','ጥር','የካቲት','መጋቢት','ሚያዝያ','ግንቦት','ሰኔ','ሐምሌ','ነሐሴ','ጳጉሜን'];
+function ethYearStart(y){
+  let d=new Date(Date.UTC(2026,8,11)),cy=2019;
+  while(cy<y){d.setUTCDate(d.getUTCDate()+(cy%4===0?366:365));cy++;}
+  while(cy>y){cy--;d.setUTCDate(d.getUTCDate()-(cy%4===0?366:365));}
+  return d;
+}
+function ethParts(iso){
+  let p=String(iso).slice(0,10).split('-').map(Number),d=new Date(Date.UTC(p[0],p[1]-1,p[2]));
+  let y=2019,start=ethYearStart(y);
+  while(d>=new Date(start.getTime()+(y%4===0?366:365)*86400000)){start.setUTCDate(start.getUTCDate()+(y%4===0?366:365));y++;}
+  while(d<start){y--;start=ethYearStart(y);}
+  let days=Math.floor((d-start)/86400000);
+  return [y,Math.floor(days/30)+1,days%30+1];
+}
+function ethToGregorian(y,m,day=1){
+  let maxDay=m===13?(y%4===0?6:5):30;
+  if(m<1||m>13||day<1||day>maxDay)throw new Error('Invalid Ethiopian date.');
+  let d=ethYearStart(y);d.setUTCDate(d.getUTCDate()+(m-1)*30+day-1);
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
+}
+function parseEthDate(v){
+  let m=String(v||'').trim().match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})$/);
+  if(!m)return '';
+  try{return ethToGregorian(Number(m[3]),Number(m[2]),Number(m[1]));}catch(e){return '';}
+}
 function displayDate(v){
   if(!v)return '—';
-  let p=String(v).slice(0,10).split('-');
-  return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:v;
+  let [y,m,d]=ethParts(String(v).slice(0,10));
+  return `${d} ${ETH_MONTHS[m-1]} ${y} ዓ.ም.`;
 }
-
-function monthName(y,m){
-  return new Date(y,m-1,1).toLocaleString('en-US',{month:'long',year:'numeric'});
-}
+function monthName(y,m){return `${ETH_MONTHS[m-1]||'Unknown'} ${y}`;}
 
 function showModal(title,text,buttons=[{label:'OK',kind:'primary'}]){
   return new Promise(resolve=>{
@@ -553,7 +566,7 @@ function renderMembers(){
 
 async function addMember(e){
   e.preventDefault();
-  let name=$('newMemberName').value.trim(),joined=$('newMemberJoinDate').value;
+  let name=$('newMemberName').value.trim(),joined=parseEthDate($('newMemberJoinDate').value);
   if(!name||!joined||joined>localDateString()){
     msg('memberMessage','Enter a valid name and joining date.','error');
     return;
@@ -574,7 +587,7 @@ async function addMember(e){
     return;
   }
   $('newMemberName').value='';
-  $('newMemberJoinDate').value=localDateString();
+  $('newMemberJoinDate').value=displayDate(localDateString());
   $('addMemberPanel').classList.add('hidden');
   await loadMembers();
   notify('New member added: '+code);
@@ -646,7 +659,7 @@ async function loadMonth(){
     if(!membersLoaded)return;
   }
   let y=Number($('year').value),m=Number($('month').value);
-  if(!Number.isInteger(y)||y<2020||y>2100){
+  if(!Number.isInteger(y)||y<2019||y>2100){
     msg('collectionMessage','Enter a valid year.','error');
     return;
   }
@@ -670,13 +683,13 @@ async function loadMonth(){
     await loadPeriodRecords();
     await loadPeriodPayments();
     $('collectionDateField').classList.toggle('hidden',period.status!=='draft');
-    $('collectionDate').value=period.collection_date||'';
+    $('collectionDate').value=period.collection_date?displayDate(period.collection_date):'';
     $('collectionDate').disabled=period.status!=='draft';
     const transactionOpen=period.status==='open'&&!period.correction_locked;
     const frozen=period.status==='open'&&period.correction_locked;
     $('periodStatus').textContent=`${monthName(y,m)} — ${frozen?'OPEN · FROZEN FOR CORRECTION':period.status.toUpperCase()}${period.collection_date?' · Collection date: '+displayDate(period.collection_date):''}`;
     $('periodStatus').className='muted '+(transactionOpen?'status-open':period.status==='closed'?'status-closed':'');
-    $('openPeriodButton').disabled=period.status!=='draft'||!$('collectionDate').value;
+    $('openPeriodButton').disabled=period.status!=='draft'||!parseEthDate($('collectionDate').value);
     $('closePeriodButton').disabled=!transactionOpen;
     $('reopenPeriodButton').disabled=period.status!=='closed';
     await loadReceiptLimits();
@@ -910,7 +923,7 @@ Approve this payment and issue its official receipt?`,[
     if(v.cashPenalty>updatedLimits.penalty||v.cashRegistration>updatedLimits.registration||v.cashOther>updatedLimits.other){
       throw new Error(`Cash entered exceeds assessed unpaid dues. Available penalty: ${money(updatedLimits.penalty)}; registration: ${money(updatedLimits.registration)}; other: ${money(updatedLimits.other)}.`);
     }
-    let paymentDate=$('collectionDate').value||localDateString();
+    let paymentDate=period?.collection_date||localDateString();
     if(paymentDate>localDateString())throw new Error('Payment date cannot be in the future.');
     let receipt=await nextReceiptNumber(paymentDate);
     let {data,error}=await db.rpc('record_member_receipt',{
@@ -946,7 +959,7 @@ Unapplied amount: ${money(result?.unapplied_amount??0)}`);
 
 async function openPeriod(){
   if(!period||period.status!=='draft')return;
-  let collectionDate=$('collectionDate').value;
+  let collectionDate=parseEthDate($('collectionDate').value);
   if(!collectionDate||collectionDate>localDateString()){
     await notify('Enter a valid collection date that is not in the future.','warning');
     return;
@@ -1007,9 +1020,9 @@ async function loadPayments(){
   if(!membersLoaded)await loadMembers();
   if(!paymentFilterInitialized){
     let {data}=await db.from('collection_periods').select('collection_year,collection_month,collection_date').eq('status','open').eq('correction_locked',false).order('collection_year',{ascending:false}).order('collection_month',{ascending:false}).limit(1).maybeSingle();
-    let d=new Date(),receiptDate=data?.collection_date,
-    y=receiptDate?Number(String(receiptDate).slice(0,4)):(data?.collection_year||d.getFullYear()),
-    m=receiptDate?Number(String(receiptDate).slice(5,7)):(data?.collection_month||d.getMonth()+1);
+    let todayParts=ethParts(localDateString()),receiptDate=data?.collection_date,
+    receiptParts=receiptDate?ethParts(receiptDate):todayParts,
+    y=data?.collection_year||receiptParts[0],m=data?.collection_month||receiptParts[1];
     $('paymentYearFilter').value=y;
     $('paymentMonthFilter').value=String(m);
     paymentFilterInitialized=true;
@@ -1018,12 +1031,14 @@ async function loadPayments(){
   let q=db.from('member_payments').select('id,member_id,collection_period_id,receipt_number,payment_date,amount_received,monthly_contribution_amount,penalty_amount,registration_amount,other_amount,other_note,payment_method,status,reversal_reason').order('payment_date',{ascending:false}).limit(1000);
   let month=$('paymentMonthFilter').value,year=Number($('paymentYearFilter').value);
   if(month!=='all'){
-    if(!Number.isInteger(year)||year<2020||year>2100){
+    if(!Number.isInteger(year)||year<2019||year>2100){
       msg('paymentsListMessage','Enter a valid year.','error');
       return;
     }
-    let mm=Number(month),start=`${year}-${String(mm).padStart(2,'0')}-01`,end=new Date(year,mm,0).getDate();
-    q=q.gte('payment_date',start).lte('payment_date',`${year}-${String(mm).padStart(2,'0')}-${String(end).padStart(2,'0')}`);
+    let mm=Number(month),start=ethToGregorian(year,mm,1),next=mm===12?ethToGregorian(year+1,1,1):ethToGregorian(year,mm+1,1);
+    let endDate=new Date(next+'T00:00:00Z');endDate.setUTCDate(endDate.getUTCDate()-1);
+    let endISO=`${endDate.getUTCFullYear()}-${String(endDate.getUTCMonth()+1).padStart(2,'0')}-${String(endDate.getUTCDate()).padStart(2,'0')}`;
+    q=q.gte('payment_date',start).lte('payment_date',endISO);
   }
   let {data,error}=await q;
   if(error){
@@ -1350,7 +1365,7 @@ $('committeeNav').onclick=async()=>{
 $('addMemberButton').onclick=()=>{
   $('addMemberPanel').classList.toggle('hidden');
   if(!$('addMemberPanel').classList.contains('hidden')){
-    $('newMemberJoinDate').value=localDateString();
+    $('newMemberJoinDate').value=displayDate(localDateString());
     $('newMemberName').focus();
   }
 };
@@ -1365,7 +1380,7 @@ $('refreshButton').onclick=loadMembers;
 $('memberSearch').oninput=renderMembers;
 $('loadButton').onclick=loadMonth;
 $('collectionDate').onchange=()=>{
-  if(period&&period.status==='draft')$('openPeriodButton').disabled=!$('collectionDate').value;
+  if(period&&period.status==='draft')$('openPeriodButton').disabled=!parseEthDate($('collectionDate').value);
 };
 $('openPeriodButton').onclick=openPeriod;
 $('closePeriodButton').onclick=closePeriod;
@@ -1378,16 +1393,16 @@ $('refreshArrearsButton').onclick=loadArrears;
 $('generateReviewsButton').onclick=generateReviews;
 
 (function init(){
-  ['January','February','March','April','May','June','July','August','September','October','November','December'].forEach((n,i)=>{
+  ETH_MONTHS.slice(0,12).forEach((n,i)=>{
     let o=document.createElement('option');
     o.value=i+1;
     o.textContent=n;
     $('month').appendChild(o);
   });
-  let d=new Date();
-  $('month').value=d.getMonth()+1;
-  $('year').value=d.getFullYear();
-  $('newMemberJoinDate').value=localDateString();
+  let d=ethParts(localDateString());
+  $('month').value=d[1];
+  $('year').value=d[0];
+  $('newMemberJoinDate').value=displayDate(localDateString());
   $('collectionDate').value='';
   db.auth.getSession().then(({data,error})=>{
     if(error)msg('loginMessage',error.message,'error');

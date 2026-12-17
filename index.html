@@ -618,10 +618,10 @@ tbody tr:hover{background:#f8fbf8}
     <div class="controls" style="margin:12px 0">
       <div class="field"><label for="auditTableFilter">Record type</label><select id="auditTableFilter"><option value="">All record types</option></select></div>
       <div class="field"><label for="auditActionFilter">Action</label><select id="auditActionFilter"><option value="">All actions</option><option value="INSERT">Create</option><option value="UPDATE">Update</option><option value="DELETE">Delete</option></select></div>
-      <div class="field"><label for="auditSearch">Search</label><input id="auditSearch" type="search" placeholder="Member, record ID or record type"></div>
+      <div class="field"><label for="auditSearch">Search</label><input id="auditSearch" type="search" placeholder="Member name or record type"></div>
     </div>
     <p id="auditMessage" class="muted"></p>
-    <div class="table-wrap"><table style="min-width:1100px"><thead><tr><th>Date and time</th><th>Record type</th><th>Member</th><th>Action</th><th>Record ID</th><th>Changed by</th><th>Previous / new values</th></tr></thead><tbody id="auditRows"></tbody></table></div>
+    <div class="table-wrap"><table style="min-width:1100px"><thead><tr><th>Date and time</th><th>Record type</th><th>Member</th><th>Action</th><th>Changed by</th><th>Previous / new values</th></tr></thead><tbody id="auditRows"></tbody></table></div>
     <p id="auditCount" class="muted small"></p>
   </section>
 </section>
@@ -1756,12 +1756,72 @@ function auditMemberId(row){
 }
 function auditMemberLabel(row){
   const id=auditMemberId(row),m=members.find(x=>x.id===id);
-  return m?m.member_code+' – '+m.full_name:(id?'Member ID: '+id:'—');
+  return m?m.member_code+' – '+m.full_name:'—';
 }
 function auditDate(value){
   if(!value)return '—';
   const d=new Date(value);
   return Number.isNaN(d.getTime())?'—':d.toLocaleString('en-GB',{timeZone:'Africa/Addis_Ababa',dateStyle:'medium',timeStyle:'short'});
+}
+function auditRecordTypeLabel(value){
+  const labels={
+    members:'Member register',
+    member_contribution_obligations:'Monthly contribution obligation',
+    collection_periods:'Collection period',
+    collection_records:'Monthly collection',
+    member_payments:'Payment receipt',
+    payment_allocations:'Payment allocation',
+    committee_reviews:'Committee review',
+    collection_approval_history:'Collection approval history',
+    audit_log:'Audit record'
+  };
+  return labels[value]||String(value||'Other record').replaceAll('_',' ').replace(/\\b\\w/g,c=>c.toUpperCase());
+}
+function auditPrettyData(data){
+  if(data===null||data===undefined)return 'No previous record';
+  const labels={
+    member_code:'Member ID',
+    full_name:'Member name',
+    gender:'Gender',
+    phone_number:'Phone number',
+    joining_date:'Joining date',
+    amount_due:'Amount due',
+    amount_received:'Amount received',
+    monthly_contribution_amount:'Monthly contribution',
+    penalty_amount:'Penalty',
+    registration_amount:'Registration fee',
+    other_amount:'Other amount',
+    contribution_year:'Contribution year',
+    contribution_month:'Contribution month',
+    collection_year:'Collection year',
+    collection_month:'Collection month',
+    status:'Status',
+    action:'Action',
+    review_date:'Review date',
+    decision:'Decision',
+    remarks:'Remarks',
+    created_at:'Created date',
+    updated_at:'Last updated',
+    payment_date:'Receipt date',
+    other_note:'Other amount description'
+  };
+  const hiddenKey=k=>k==='id'||k.endsWith('_id')||k==='changed_by';
+  const format=(value,key='')=>{
+    if(value===null)return '—';
+    if(Array.isArray(value))return value.map(v=>format(v,key));
+    if(value&&typeof value==='object'){
+      const out={};
+      Object.entries(value).forEach(([k,v])=>{if(!hiddenKey(k))out[labels[k]||k.replaceAll('_',' ').replace(/\\b\\w/g,c=>c.toUpperCase())]=format(v,k);});
+      return out;
+    }
+    if(typeof value==='string'&&/^\\d{4}-\\d{2}-\\d{2}(T.*)?$/.test(value)){
+      return value.includes('T')?auditDate(value):displayDate(value);
+    }
+    if(key==='status')return ({active:'Active',inactive:'Inactive',open:'Open',draft:'Draft',closed:'Finalized',reversed:'Reversed',recorded:'Recorded',pending:'Pending',decided:'Decided',resolved:'Resolved'})[value]||value;
+    return value;
+  };
+  const readable=format(data);
+  return Object.keys(readable||{}).length?JSON.stringify(readable,null,2):'No user-facing details available';
 }
 async function loadAuditTrail(){
   const b=$('refreshAuditButton');b.disabled=true;msg('auditMessage','Loading audit records...');
@@ -1771,7 +1831,7 @@ async function loadAuditTrail(){
     auditData=data||[];
     const filter=$('auditTableFilter'),previous=filter.value;
     filter.replaceChildren(new Option('All record types',''));
-    [...new Set(auditData.map(x=>x.table_name).filter(Boolean))].sort().forEach(x=>filter.add(new Option(x,x)));
+    [...new Set(auditData.map(x=>x.table_name).filter(Boolean))].sort().forEach(x=>filter.add(new Option(auditRecordTypeLabel(x),x)));
     if([...filter.options].some(x=>x.value===previous))filter.value=previous;
     renderAuditTrail();
     msg('auditMessage',auditData.length?'Audit records loaded.':'No audit records are available.','');
@@ -1784,21 +1844,21 @@ function renderAuditTrail(){
     if(tableFilter&&r.table_name!==tableFilter)return false;
     if(actionFilter&&r.action!==actionFilter)return false;
     if(query){
-      const hay=[r.table_name,r.record_id,r.action,auditMemberLabel(r),JSON.stringify(r.old_data||{}),JSON.stringify(r.new_data||{})].join(' ').toLowerCase();
+      const hay=[auditRecordTypeLabel(r.table_name),r.action,auditMemberLabel(r),auditPrettyData(r.old_data),auditPrettyData(r.new_data)].join(' ').toLowerCase();
       if(!hay.includes(query))return false;
     }
     return true;
   });
   const body=$('auditRows');body.replaceChildren();
-  if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent='No audit records match the selected filters.';tr.appendChild(td);body.appendChild(tr);}
+  if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='No audit records match the selected filters.';tr.appendChild(td);body.appendChild(tr);}
   rows.forEach(r=>{
     const tr=document.createElement('tr');
-    [auditDate(r.changed_at),r.table_name||'—',auditMemberLabel(r),r.action||'—',r.record_id||'—',r.changed_by===currentUserId?'Signed-in account':(r.changed_by||'System / unknown')].forEach((v,i)=>{
-      const td=document.createElement('td');td.textContent=v;if(i===3)td.style.fontWeight='700';if(i===4){td.style.fontFamily='monospace';td.style.fontSize='12px';}tr.appendChild(td);
+    [auditDate(r.changed_at),auditRecordTypeLabel(r.table_name),auditMemberLabel(r),({INSERT:'Create',UPDATE:'Update',DELETE:'Delete'})[r.action]||r.action||'—',r.changed_by===currentUserId?'Signed-in account':(r.changed_by?'Other account':'System / unknown')].forEach((v,i)=>{
+      const td=document.createElement('td');td.textContent=v;if(i===3)td.style.fontWeight='700';tr.appendChild(td);
     });
     const td=document.createElement('td'),details=document.createElement('details'),summary=document.createElement('summary'),pre=document.createElement('pre');
     summary.textContent='View changes';
-    pre.textContent='Previous:\n'+JSON.stringify(r.old_data,null,2)+'\n\nNew:\n'+JSON.stringify(r.new_data,null,2);
+    pre.textContent='Previous values:\\n'+auditPrettyData(r.old_data)+'\\n\\nNew values:\\n'+auditPrettyData(r.new_data);
     pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-width:520px;font-size:12px;background:#f7f9fb;padding:9px;border-radius:6px';
     details.append(summary,pre);td.appendChild(details);tr.appendChild(td);body.appendChild(tr);
   });

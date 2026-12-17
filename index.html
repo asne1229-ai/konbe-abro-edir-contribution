@@ -309,39 +309,40 @@ tbody tr:hover{background:#f8fbf8}
         <button id="refreshButton" class="secondary">Refresh</button>
       </div>
     </div>
-
+    <div class="stats" id="memberSummaryStats" style="margin:14px 0 18px">
+      <div class="stat"><span>Total Members</span><strong id="memberTotalCount">—</strong></div>
+      <div class="stat"><span>Active Members</span><strong id="memberActiveCount">—</strong></div>
+      <div class="stat"><span>Exited Members</span><strong id="memberExitedCount">—</strong></div>
+    </div>
     <div id="addMemberPanel" class="card panel hidden">
       <h3>Add a new member</h3>
       <form id="addMemberForm" class="controls">
-        <div class="field">
-          <label>Full name</label>
-          <input id="newMemberName" type="text" maxlength="200" required style="width:280px">
-        </div>
-        <div class="field">
-          <label>Joining date (Ethiopian)</label>
-          <div class="date-picker-wrap"><input id="newMemberJoinDate" type="text" placeholder="Choose Ethiopian date" readonly required><button type="button" class="calendar-trigger" id="newMemberJoinDateCalendar" aria-label="Choose joining date">▦</button></div>
-        </div>
+        <div class="field"><label>Full name</label><input id="newMemberName" type="text" maxlength="200" required style="width:280px"></div>
+        <div class="field"><label>Gender</label><select id="newMemberGender" style="min-width:180px"><option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></div>
+        <div class="field"><label>Phone number</label><input id="newMemberPhone" type="tel" maxlength="40" placeholder="Phone number" style="width:190px"></div>
+        <div class="field"><label>Joining date (Ethiopian)</label><div class="date-picker-wrap"><input id="newMemberJoinDate" type="text" placeholder="Choose Ethiopian date" readonly required><button type="button" class="calendar-trigger" id="newMemberJoinDateCalendar" aria-label="Choose joining date">▦</button></div></div>
         <button id="saveMemberButton">Save Member</button>
         <button id="cancelAddMemberButton" type="button" class="secondary">Cancel</button>
       </form>
-      <p class="muted">Joining date determines the first month for contribution obligations.</p>
+      <p class="muted">Member ID is assigned automatically when saved. Joining date determines the first month for contribution obligations.</p>
     </div>
-
-    <input id="memberSearch" type="search" placeholder="Search ID or full name" style="width:100%;max-width:420px">
+    <div id="editMemberPanel" class="card panel hidden">
+      <h3>Edit Member <span id="editingMemberCode" class="muted"></span></h3>
+      <form id="editMemberForm" class="controls">
+        <div class="field"><label>Full name</label><input id="editMemberName" type="text" maxlength="200" required style="width:280px"></div>
+        <div class="field"><label>Gender</label><select id="editMemberGender" style="min-width:180px"><option value="">Not specified</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></div>
+        <div class="field"><label>Phone number</label><input id="editMemberPhone" type="tel" maxlength="40" placeholder="Phone number" style="width:190px"></div>
+        <div class="field"><label>Joining date (Ethiopian)</label><div class="date-picker-wrap"><input id="editMemberJoinDate" type="text" placeholder="Not recorded" readonly><button type="button" class="calendar-trigger" id="editMemberJoinDateCalendar" aria-label="Choose joining date">▦</button></div></div>
+        <button id="saveMemberEditButton">Save Changes</button>
+        <button id="cancelMemberEditButton" type="button" class="secondary">Cancel</button>
+      </form>
+      <p class="muted">Member ID cannot be changed. Leave joining date blank if it is not known.</p>
+    </div>
+    <input id="memberSearch" type="search" placeholder="Search ID, name or phone number" style="width:100%;max-width:420px">
     <p id="memberMessage"></p>
-
     <div class="table-wrap">
-      <table style="min-width:650px">
-        <thead>
-          <tr>
-            <th>No.</th>
-            <th>Member ID</th>
-            <th>Full Name</th>
-            <th>Joining Date</th>
-            <th>Status</th>
-            <th>Action</th>
-          </tr>
-        </thead>
+      <table style="min-width:950px">
+        <thead><tr><th>No.</th><th>Member ID</th><th>Full Name</th><th>Gender</th><th>Phone Number</th><th>Joining Date</th><th>Status</th><th>Action</th></tr></thead>
         <tbody id="memberRows"></tbody>
       </table>
     </div>
@@ -797,82 +798,84 @@ async function loadDashboardCounts(){
 
 async function loadMembers(){
   msg('memberMessage','Loading members...');
-  let {data,error}=await db.from('members').select('id,member_code,full_name,status,joined_on').order('member_code');
-  if(error){
-    msg('memberMessage','Could not load members: '+error.message,'error');
-    return;
-  }
-  members=data||[];
-  membersLoaded=true;
-  await loadDashboardCounts();
-  renderMembers();
+  let {data,error}=await db.from('members').select('id,member_code,full_name,gender,phone_number,status,joined_on').order('member_code');
+  if(error){msg('memberMessage','Could not load members: '+error.message,'error');return;}
+  members=data||[];membersLoaded=true;
+  await loadDashboardCounts();renderMembers();
   msg('memberMessage',members.length+' member records loaded.','success');
 }
 
 function renderMembers(){
-  let q=$('memberSearch').value.toLowerCase().trim(),tb=$('memberRows');
+  const q=$('memberSearch').value.toLowerCase().trim(),tb=$('memberRows');
   tb.replaceChildren();
-  members.filter(m=>(m.member_code||'').toLowerCase().includes(q)||(m.full_name||'').toLowerCase().includes(q)).forEach((m,i)=>{
-    let tr=document.createElement('tr');
-    [i+1,m.member_code,m.full_name,displayDate(m.joined_on),m.status].forEach(v=>{
-      let td=document.createElement('td');
-      td.textContent=v??'';
-      tr.appendChild(td);
+  const active=members.filter(m=>m.status==='active').length;
+  $('memberTotalCount').textContent=members.length;
+  $('memberActiveCount').textContent=active;
+  $('memberExitedCount').textContent=members.length-active;
+  members.filter(m=>[m.member_code,m.full_name,m.phone_number].some(v=>String(v||'').toLowerCase().includes(q))).forEach((m,i)=>{
+    const tr=document.createElement('tr');
+    [i+1,m.member_code,m.full_name,m.gender||'—',m.phone_number||'—',displayDate(m.joined_on),m.status==='active'?'Active':'Exited'].forEach(v=>{
+      const td=document.createElement('td');td.textContent=v??'';tr.appendChild(td);
     });
-    let td=document.createElement('td');
-    if(m.status==='active'){
-      let b=document.createElement('button');
-      b.className='danger';
-      b.textContent='Deactivate';
-      b.onclick=()=>deactivateMember(m);
-      td.appendChild(b);
-    }else td.textContent='—';
-    tr.appendChild(td);
-    tb.appendChild(tr);
+    const td=document.createElement('td');
+    const edit=document.createElement('button');edit.className='secondary';edit.textContent='Edit';edit.onclick=()=>editMember(m);td.appendChild(edit);
+    if(m.status==='active'){const b=document.createElement('button');b.className='danger';b.textContent='Deactivate';b.style.marginLeft='6px';b.onclick=()=>deactivateMember(m);td.appendChild(b);}
+    tr.appendChild(td);tb.appendChild(tr);
   });
 }
 
 async function addMember(e){
   e.preventDefault();
-  let name=$('newMemberName').value.trim(),joined=parseEthDate($('newMemberJoinDate').value);
-  if(!name||!joined||joined>localDateString()){
-    msg('memberMessage','Enter a valid name and joining date.','error');
-    return;
-  }
-  let b=$('saveMemberButton');
-  b.disabled=true;
-  if(!membersLoaded)await loadMembers();
-  let max=0;
-  members.forEach(m=>{
-    let x=(m.member_code||'').match(/^KAE-(\d+)$/i);
-    if(x)max=Math.max(max,Number(x[1]));
-  });
-  let code='KAE-'+String(max+1).padStart(3,'0'),
-  {error}=await db.from('members').insert({member_code:code,full_name:name,status:'active',joined_on:joined});
-  b.disabled=false;
-  if(error){
-    msg('memberMessage','Could not add member: '+error.message,'error');
-    return;
-  }
-  $('newMemberName').value='';
-  $('newMemberJoinDate').value=ethDateInput(localDateString());
-  $('addMemberPanel').classList.add('hidden');
-  await loadMembers();
-  notify('New member added: '+code);
+  const name=$('newMemberName').value.trim(),joined=parseEthDate($('newMemberJoinDate').value);
+  if(!name||!joined||joined>localDateString()){msg('memberMessage','Enter a valid name and joining date.','error');return;}
+  const b=$('saveMemberButton');b.disabled=true;
+  try{
+    const {data,error}=await db.from('members').insert({
+      full_name:name,gender:$('newMemberGender').value||null,
+      phone_number:$('newMemberPhone').value.trim()||null,status:'active',joined_on:joined
+    }).select('member_code').single();
+    if(error)throw error;
+    $('newMemberName').value='';$('newMemberGender').value='';$('newMemberPhone').value='';
+    $('newMemberJoinDate').value=ethDateInput(localDateString());
+    $('addMemberPanel').classList.add('hidden');await loadMembers();
+    notify('New member added: '+data.member_code);
+  }catch(error){msg('memberMessage','Could not add member: '+error.message,'error');}
+  finally{b.disabled=false;}
+}
+
+function editMember(m){
+  $('addMemberPanel').classList.add('hidden');$('editMemberPanel').classList.remove('hidden');
+  $('editingMemberCode').textContent='('+m.member_code+')';
+  $('editMemberName').value=m.full_name||'';$('editMemberGender').value=m.gender||'';
+  $('editMemberPhone').value=m.phone_number||'';
+  $('editMemberJoinDate').value=m.joined_on?ethDateInput(m.joined_on):'';
+  $('saveMemberEditButton').dataset.memberId=m.id;$('editMemberName').focus();
+}
+
+async function saveMemberEdit(e){
+  e.preventDefault();
+  const id=$('saveMemberEditButton').dataset.memberId,name=$('editMemberName').value.trim();
+  const dateText=$('editMemberJoinDate').value.trim(),joined=dateText?parseEthDate(dateText):null;
+  if(!id||!name||(dateText&&(!joined||joined>localDateString()))){msg('memberMessage','Enter a valid member name and joining date.','error');return;}
+  const b=$('saveMemberEditButton');b.disabled=true;
+  try{
+    const {error}=await db.from('members').update({
+      full_name:name,gender:$('editMemberGender').value||null,
+      phone_number:$('editMemberPhone').value.trim()||null,joined_on:joined
+    }).eq('id',id);
+    if(error)throw error;
+    $('editMemberPanel').classList.add('hidden');await loadMembers();notify('Member details updated.');
+  }catch(error){msg('memberMessage','Could not update member: '+error.message,'error');}
+  finally{b.disabled=false;}
 }
 
 async function deactivateMember(m){
   if(!await showModal('Confirm deactivation','Deactivate '+m.member_code+'? Existing obligations and payment history will be retained.',[
-    {label:'Cancel',kind:'secondary',value:false},
-    {label:'Deactivate',kind:'danger',value:true}
+    {label:'Cancel',kind:'secondary',value:false},{label:'Deactivate',kind:'danger',value:true}
   ]))return;
   let {error}=await db.from('members').update({status:'inactive',deactivated_at:new Date().toISOString()}).eq('id',m.id).eq('status','active');
-  if(error){
-    msg('memberMessage',error.message,'error');
-    return;
-  }
-  await loadMembers();
-  notify(m.member_code+' deactivated.');
+  if(error){msg('memberMessage',error.message,'error');return;}
+  await loadMembers();notify(m.member_code+' deactivated.');
 }
 
 /* Calculate all active monthly obligations through the selected month. Existing active allocations reduce each obligation. */
@@ -1805,9 +1808,10 @@ $('addMemberButton').onclick=()=>{
 
 $('cancelAddMemberButton').onclick=()=>{
   $('addMemberPanel').classList.add('hidden');
-  $('newMemberName').value='';
+  $('newMemberName').value='';$('newMemberGender').value='';$('newMemberPhone').value='';
 };
-
+$('cancelMemberEditButton').onclick=()=>{$('editMemberPanel').classList.add('hidden');};
+$('editMemberForm').onsubmit=saveMemberEdit;
 $('addMemberForm').onsubmit=addMember;
 $('refreshButton').onclick=loadMembers;
 $('memberSearch').oninput=renderMembers;
@@ -1833,6 +1837,7 @@ $('exportCsvButton').onclick=exportReportCsv;
 $('exportPdfButton').onclick=exportReportPdf;
 
 attachEthDatePicker('newMemberJoinDate','newMemberJoinDateCalendar');
+attachEthDatePicker('editMemberJoinDate','editMemberJoinDateCalendar');
 attachEthDatePicker('collectionDate','collectionDateCalendar');
 attachEthDatePicker('reportFrom','reportFromCalendar');
 attachEthDatePicker('reportTo','reportToCalendar');

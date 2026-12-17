@@ -578,6 +578,18 @@ tbody tr:hover{background:#f8fbf8}
       </div>
     </div>
 
+    <div class="stats" style="margin:14px 0">
+      <div class="stat"><span>Pending reviews</span><strong id="committeePendingCount">0</strong></div>
+      <div class="stat"><span>Decided cases</span><strong id="committeeDecidedCount">0</strong></div>
+      <div class="stat"><span>Resolved cases</span><strong id="committeeResolvedCount">0</strong></div>
+    </div>
+    <div class="controls" style="margin:12px 0">
+      <div class="field" style="min-width:240px;flex:1">
+        <label for="committeeSearch">Search member</label>
+        <input id="committeeSearch" type="search" placeholder="Member ID or name">
+      </div>
+    </div>
+
     <p class="notice">Pending reviews require attention. Decided cases remain active until all outstanding monthly contributions are settled. Resolved cases stay in the member's permanent default history.</p>
     <p id="committeeMessage" class="muted"></p>
 
@@ -1630,8 +1642,19 @@ async function loadCommitteeReviews(){
 function renderCommittee(){
   let tb=$('committeeRows');
   tb.replaceChildren();
+  const pendingCount=reviewData.filter(r=>r.status==='pending').length;
+  const decidedCount=reviewData.filter(r=>r.status==='decided').length;
+  const resolvedCount=reviewData.filter(r=>r.status==='resolved').length;
+  $('committeePendingCount').textContent=pendingCount;
+  $('committeeDecidedCount').textContent=decidedCount;
+  $('committeeResolvedCount').textContent=resolvedCount;
   const filter=$('committeeStatusFilter')?.value||'pending';
-  const visible=reviewData.filter(r=>filter==='all'||r.status===filter);
+  const term=($('committeeSearch')?.value||'').trim().toLowerCase();
+  const visible=reviewData.filter(r=>{
+    if(filter!=='all'&&r.status!==filter)return false;
+    const m=members.find(x=>x.id===r.member_id)||{};
+    return !term||String(m.member_code||'').toLowerCase().includes(term)||String(m.full_name||'').toLowerCase().includes(term);
+  });
   visible.forEach(r=>{
     let m=members.find(x=>x.id===r.member_id)||{},tr=document.createElement('tr');
     let defaultPeriod='—';
@@ -1673,7 +1696,8 @@ function renderCommittee(){
   if(!visible.length){
     let tr=document.createElement('tr'),td=document.createElement('td');
     td.colSpan=9;
-    td.textContent=filter==='pending'?'No pending committee reviews.':
+    td.textContent=term?'No committee review records match your search.':
+      filter==='pending'?'No pending committee reviews.':
       filter==='decided'?'No decided cases awaiting settlement.':
       filter==='resolved'?'No resolved default history yet.':'No committee review records.';
     tr.appendChild(td);
@@ -1872,6 +1896,7 @@ $('refreshArrearsButton').onclick=loadArrears;
 $('arrearsSearch').oninput=renderArrears;
 $('generateReviewsButton').onclick=generateReviews;
 $('committeeStatusFilter').onchange=renderCommittee;
+$('committeeSearch').oninput=renderCommittee;
 $('reportType').onchange=updateReportFilters;
 $('runReportButton').onclick=runReport;
 $('exportCsvButton').onclick=exportReportCsv;

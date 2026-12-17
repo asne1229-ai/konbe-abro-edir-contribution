@@ -1814,8 +1814,14 @@ function auditPrettyData(data){
       Object.entries(value).forEach(([k,v])=>{if(!hiddenKey(k))out[labels[k]||k.replaceAll('_',' ').replace(/\\b\\w/g,c=>c.toUpperCase())]=format(v,k);});
       return out;
     }
-    if(typeof value==='string'&&/^\\d{4}-\\d{2}-\\d{2}(T.*)?$/.test(value)){
-      return auditDate(value);
+    if(typeof value==='string'&&value.length>=10&&value[4]==='-'&&value[7]==='-'){
+      if(value.length>10){
+        const date=displayDate(value);
+        const parsed=new Date(value);
+        const time=Number.isNaN(parsed.getTime())?'':parsed.toLocaleTimeString('en-GB',{timeZone:'Africa/Addis_Ababa',hour:'2-digit',minute:'2-digit'});
+        return date+(time?' '+time:'');
+      }
+      return displayDate(value);
     }
     if(key==='status')return ({active:'Active',inactive:'Inactive',open:'Open',draft:'Draft',closed:'Finalized',reversed:'Reversed',recorded:'Recorded',pending:'Pending',decided:'Decided',resolved:'Resolved'})[value]||value;
     return value;

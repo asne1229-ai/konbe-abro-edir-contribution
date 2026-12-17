@@ -552,8 +552,10 @@ tbody tr:hover{background:#f8fbf8}
     <div class="top"><div><h2 class="page-title">Reports &amp; Export</h2><p class="muted">Prepare collection, member history, arrears and committee review reports.</p></div></div>
     <div class="card panel"><div class="controls">
       <div class="field"><label>Report type</label><select id="reportType"><option value="collections">Monthly collection summary</option><option value="member">Member contribution / payment history</option><option value="arrears">Outstanding contributions / arrears</option><option value="committee">Committee default / review history</option></select></div>
-      <div class="field"><label>From (Ethiopian date)</label><div class="date-picker-wrap"><input id="reportFrom" type="text" readonly placeholder="Choose start date"><button type="button" class="calendar-trigger" id="reportFromCalendar" aria-label="Choose report start date">▦</button></div></div>
-      <div class="field"><label>To (Ethiopian date)</label><div class="date-picker-wrap"><input id="reportTo" type="text" readonly placeholder="Choose end date"><button type="button" class="calendar-trigger" id="reportToCalendar" aria-label="Choose report end date">▦</button></div></div>
+      <div class="field"><label>From month</label><select id="reportFromMonth"></select></div>
+      <div class="field"><label>From year (Ethiopian)</label><select id="reportFromYear"></select></div>
+      <div class="field"><label>To month</label><select id="reportToMonth"></select></div>
+      <div class="field"><label>To year (Ethiopian)</label><select id="reportToYear"></select></div>
       <div class="field" id="reportMemberField"><label>Member (optional)</label><select id="reportMember"><option value="">All members</option></select></div>
       <button id="runReportButton">Generate report</button>
     </div><p class="muted small" id="reportFilterNote">Date range applies to receipt dates. Only recorded receipts are included in collection totals.</p></div>
@@ -1543,9 +1545,27 @@ function populateReportMembers(){
  members.slice().sort((a,b)=>String(a.member_code).localeCompare(String(b.member_code),undefined,{numeric:true})).forEach(m=>sel.add(new Option(m.member_code+' — '+m.full_name,m.id)));
  sel.value=keep;
 }
+function initReportMonthFilters(){
+ const [cy,cm]=ethParts(localDateString());
+ const mo=ETH_MONTHS.map((n,i)=>`<option value="${i+1}">${n}</option>`).join('');
+ ['reportFromMonth','reportToMonth'].forEach(id=>$(id).innerHTML=mo);
+ const ys=[];for(let y=Math.max(2000,cy-20);y<=cy+2;y++)ys.push(y);
+ const yo=ys.map(y=>`<option value="${y}">${y}</option>`).join('');
+ ['reportFromYear','reportToYear'].forEach(id=>$(id).innerHTML=yo);
+ $('reportFromMonth').value=String(cm);$('reportToMonth').value=String(cm);
+ $('reportFromYear').value=String(cy);$('reportToYear').value=String(cy);
+}
+function reportMonthRange(){
+ const fy=Number($('reportFromYear').value),fm=Number($('reportFromMonth').value),ty=Number($('reportToYear').value),tm=Number($('reportToMonth').value);
+ if(!fy||!fm||!ty||!tm||fy>ty||(fy===ty&&fm>tm))return null;
+ const ny=tm===13?ty+1:ty,nm=tm===13?1:tm+1;
+ return {from:ethToGregorian(fy,fm,1),toExclusive:ethToGregorian(ny,nm,1),fromLabel:monthName(fy,fm),toLabel:monthName(ty,tm)};
+}
 function updateReportFilters(){
- const snap=$('reportType').value==='arrears';$('reportFrom').disabled=snap;$('reportTo').disabled=snap;$('reportFromCalendar').disabled=snap;$('reportToCalendar').disabled=snap;$('reportMemberField').classList.toggle('hidden',snap);
- $('reportFilterNote').textContent=snap?'Arrears is a current snapshot as of the report generation date; the date range does not apply.':'Date range applies to receipt dates or review dates, depending on the report.';
+ const snap=$('reportType').value==='arrears';
+ ['reportFromMonth','reportFromYear','reportToMonth','reportToYear'].forEach(id=>$(id).disabled=snap);
+ $('reportMemberField').classList.toggle('hidden',snap);
+ $('reportFilterNote').textContent=snap?'Arrears is a current snapshot as of the report generation date; the month range does not apply.':'Select complete Ethiopian collection months. The range applies to receipt dates or review dates, depending on the report.';
 }
 function renderReport(){
  $('reportTitle').textContent=currentReport.title;$('reportSubtitle').textContent=currentReport.subtitle;$('reportStats').replaceChildren();
@@ -1562,11 +1582,11 @@ async function runReport(){
  let btn=$('runReportButton');btn.disabled=true;$('reportOutput').classList.add('hidden');
  try{
   if(!membersLoaded)await loadMembers();
-  let type=$('reportType').value,memberId=$('reportMember').value,from='',to='';
-  if(type!=='arrears'){from=parseEthDate($('reportFrom').value);to=parseEthDate($('reportTo').value);if(!from||!to||from>to){msg('reportMessage','Choose a valid Ethiopian date range.','error');return;}}
+  let type=$('reportType').value,memberId=$('reportMember').value,from='',toExclusive='',range=null;
+  if(type!=='arrears'){range=reportMonthRange();if(!range){msg('reportMessage','Choose a valid Ethiopian month and year range.','error');return;}from=range.from;toExclusive=range.toExclusive;}
   let mm=new Map(members.map(m=>[m.id,m]));
   if(type==='collections'||type==='member'){
-   let q=db.from('member_payments').select('id,member_id,collection_period_id,receipt_number,payment_date,amount_received,monthly_contribution_amount,penalty_amount,registration_amount,other_amount,other_note,status').gte('payment_date',from).lte('payment_date',to).order('payment_date',{ascending:true}).limit(5000);
+   let q=db.from('member_payments').select('id,member_id,collection_period_id,receipt_number,payment_date,amount_received,monthly_contribution_amount,penalty_amount,registration_amount,other_amount,other_note,status').gte('payment_date',from).lt('payment_date',toExclusive).order('payment_date',{ascending:true}).limit(5000);
    if(type==='collections')q=q.eq('status','recorded');if(memberId)q=q.eq('member_id',memberId);
    let res=await q;if(res.error)throw res.error;let ps=res.data||[],ids=[...new Set(ps.map(p=>p.collection_period_id).filter(Boolean))],pm=new Map();
    if(ids.length){let z=await db.from('collection_periods').select('id,collection_year,collection_month').in('id',ids);if(z.error)throw z.error;(z.data||[]).forEach(p=>pm.set(p.id,monthName(p.collection_year,p.collection_month)));}
@@ -1575,12 +1595,12 @@ async function runReport(){
    const reportStats=type==='member'
     ?[['Total receipts',String(ps.length)],['Recorded receipts',String(recorded.length)],['Reversed receipts',String(reversed.length)],['Net cash received',money(recorded.reduce((a,p)=>a+Number(p.amount_received||0),0))]]
     :[['Receipts',String(ps.length)],['Recorded cash received',money(sum('amount_received'))],['Monthly contributions',money(sum('monthly_contribution_amount'))],['Penalties',money(sum('penalty_amount'))],['Registration',money(sum('registration_amount'))],['Other',money(sum('other_amount'))]];
-   currentReport={title:type==='collections'?'Monthly Collection Summary':'Member Contribution / Payment History',subtitle:$('reportFrom').value+' to '+$('reportTo').value+(memberId?' — '+(mm.get(memberId)?.full_name||'Selected member'):' — All members'),headers:['Receipt date','Collection month','Receipt number','Member ID','Member name','Status','Monthly contribution','Penalty','Registration','Other','Total received','Other description'],rows:ps.map(p=>{let m=mm.get(p.member_id)||{};return [displayDate(p.payment_date),pm.get(p.collection_period_id)||'—',p.receipt_number,m.member_code||'',m.full_name||'Unknown',p.status,money(p.monthly_contribution_amount),money(p.penalty_amount),money(p.registration_amount),money(p.other_amount),money(p.amount_received),p.other_note||''];}),stats:reportStats};
+   currentReport={title:type==='collections'?'Monthly Collection Summary':'Member Contribution / Payment History',subtitle:range.fromLabel+' to '+range.toLabel+(memberId?' — '+(mm.get(memberId)?.full_name||'Selected member'):' — All members'),headers:['Receipt date','Collection month','Receipt number','Member ID','Member name','Status','Monthly contribution','Penalty','Registration','Other','Total received','Other description'],rows:ps.map(p=>{let m=mm.get(p.member_id)||{};return [displayDate(p.payment_date),pm.get(p.collection_period_id)||'—',p.receipt_number,m.member_code||'',m.full_name||'Unknown',p.status,money(p.monthly_contribution_amount),money(p.penalty_amount),money(p.registration_amount),money(p.other_amount),money(p.amount_received),p.other_note||''];}),stats:reportStats};
   }else if(type==='arrears'){
    let res=await db.rpc('get_member_arrears_summary');if(res.error)throw res.error;let ar=(res.data||[]).filter(x=>Number(x.outstanding_months||0)>0);
-   currentReport={title:'Outstanding Contributions / Arrears',subtitle:'Current snapshot as of '+displayDate(localDateString()),headers:['Member ID','Member name','Status','Unpaid months','Outstanding balance','Oldest unpaid month'],rows:ar.map(x=>{let m=mm.get(x.member_id)||{},o=x.oldest_outstanding_month||'—';if(/^\\d{4}-\\d{2}/.test(String(o))){let ep=ethParts(o);o=monthName(ep[0],ep[1]);}return [m.member_code||x.member_code||'',m.full_name||x.full_name||'',m.status||x.member_status||'',x.outstanding_months,money(x.outstanding_balance),o];}),stats:[['Members with arrears',String(ar.length)],['Outstanding months',String(ar.reduce((a,x)=>a+Number(x.outstanding_months||0),0))],['Outstanding balance',money(ar.reduce((a,x)=>a+Number(x.outstanding_balance||0),0))]]};
+   currentReport={title:'Outstanding Contributions / Arrears',subtitle:'Current snapshot as of '+displayDate(localDateString()),headers:['Member ID','Member name','Status','Unpaid months','Outstanding balance','Oldest unpaid month'],rows:ar.map(x=>{let m=mm.get(x.member_id)||{},o=x.oldest_outstanding_month||'—';if(/^\\d{4}-\\d{2}/.test(String(o))){let raw=String(o),ep=ethParts(raw.length===7?raw+'-01':raw.slice(0,10));o=monthName(ep[0],ep[1]);}return [m.member_code||x.member_code||'',m.full_name||x.full_name||'',m.status||x.member_status||'',x.outstanding_months,money(x.outstanding_balance),o];}),stats:[['Members with arrears',String(ar.length)],['Outstanding months',String(ar.reduce((a,x)=>a+Number(x.outstanding_months||0),0))],['Outstanding balance',money(ar.reduce((a,x)=>a+Number(x.outstanding_balance||0),0))]]};
   }else{
-   let q=db.from('committee_reviews').select('member_id,review_date,default_start_year,default_start_month,default_end_year,default_end_month,missed_months,outstanding_balance,last_payment_date,status,resolved_at,decision,decision_date,remarks').gte('review_date',from).lte('review_date',to).order('review_date',{ascending:true}).limit(5000);
+   let q=db.from('committee_reviews').select('member_id,review_date,default_start_year,default_start_month,default_end_year,default_end_month,missed_months,outstanding_balance,last_payment_date,status,resolved_at,decision,decision_date,remarks').gte('review_date',from).lt('review_date',toExclusive).order('review_date',{ascending:true}).limit(5000);
    if(memberId)q=q.eq('member_id',memberId);let res=await q;if(res.error)throw res.error;let rs=res.data||[];
    currentReport={title:'Committee Default / Review History',subtitle:$('reportFrom').value+' to '+$('reportTo').value+(memberId?' — '+(mm.get(memberId)?.full_name||'Selected member'):' — All members'),headers:['Member ID','Member name','Review date','Default period','Missed months','Outstanding balance','Last payment','Status','Resolved date','Decision','Remarks'],rows:rs.map(r=>{let m=mm.get(r.member_id)||{},a=r.default_start_year&&r.default_start_month?monthName(r.default_start_year,r.default_start_month):'—',b=r.default_end_year&&r.default_end_month?monthName(r.default_end_year,r.default_end_month):'—';return [m.member_code||'',m.full_name||'',displayDate(r.review_date),a===b?a:a+' – '+b,r.missed_months,money(r.outstanding_balance),displayDate(r.last_payment_date),r.status,displayDate(r.resolved_at),r.decision||'',r.remarks||''];}),stats:[['Review records',String(rs.length)],['Pending',String(rs.filter(x=>x.status==='pending').length)],['Decided',String(rs.filter(x=>x.status==='decided').length)],['Resolved',String(rs.filter(x=>x.status==='resolved').length)]]};
   }
@@ -1882,7 +1902,7 @@ const UI_TRANSLATIONS={
 "Member Register":"የአባላት መዝገብ","Add Member":"አባል ጨምር","Refresh":"አድስ","Total Members":"ጠቅላላ አባላት","Active Members":"ንቁ አባላት","Exited Members":"ከእድሩ የወጡ አባላት","Add a new member":"አዲስ አባል ጨምር","Full name":"ሙሉ ስም","Gender":"ጾታ","Select gender":"ጾታ ይምረጡ","Male":"ወንድ","Female":"ሴት","Other":"ሌላ","Prefer not to say":"መግለጽ አልፈልግም","Phone number":"ስልክ ቁጥር","Joining date (Ethiopian)":"የተቀላቀሉበት ቀን (ኢትዮጵያዊ)","Save Member":"አባሉን መዝግብ","Cancel":"ሰርዝ","Edit Member":"የአባል መረጃ አስተካክል","Save Changes":"ለውጦችን መዝግብ","Member ID":"የአባል መለያ","Member name":"የአባል ስም","No.":"ተ.ቁ","Full Name":"ሙሉ ስም","Phone Number":"ስልክ ቁጥር","Joining Date":"የተቀላቀሉበት ቀን","Status":"ሁኔታ","Action":"ተግባር",
 "Prepare member assessments and cash entries, then finalize the batch.":"የአባላትን ግምቶችና የገንዘብ ግቤቶች አዘጋጅተው የወሩን ሂደት ያጠናቅቁ።","Month":"ወር","Ethiopian year":"የኢትዮጵያ ዓመት","Collection date (Ethiopian)":"የመዋጮ ቀን (ኢትዮጵያዊ)","Load month":"ወሩን ክፈት","Open month":"ወሩን ክፈት","Finalize & close month":"ወሩን አጠናቅቅና ዝጋ","Reopen month":"ወሩን እንደገና ክፈት","Applicable members":"ተገቢነት ያላቸው አባላት","Monthly obligations":"ወርሃዊ ግዴታ","Monthly cash received":"በወሩ የተቀበለ ገንዘብ","Save draft":"ጊዜያዊ መዝግብ","Dues":"ውዝፍ ክፍያ","Assessment":"የክፍያ ግምት","Cash received":"የተቀበለ ገንዘብ","Previous monthly arrears":"ያለፈ ወር ውዝፍ","Current month due":"የዚህ ወር ክፍያ","Total monthly due":"ጠቅላላ ወርሃዊ ክፍያ","Penalty due":"ቅጣት","Registration due":"የምዝገባ ክፍያ","Other due":"ሌላ ክፍያ","Assess penalty":"ቅጣት ገምት","Assess registration":"የምዝገባ ክፍያ ገምት","Assess other":"ሌላ ክፍያ ገምት","Cash monthly contribution":"የወር መዋጮ ገንዘብ","Cash penalty":"የቅጣት ክፍያ","Cash registration":"የምዝገባ ክፍያ","Cash other":"ሌላ የተቀበለ ገንዘብ","Other cash description":"የሌላ ክፍያ መግለጫ",
 "Search official receipts and review any reversals.":"ይፋዊ ደረሰኞችን ይፈልጉ እና የተሰረዙ ደረሰኞችን ይመልከቱ።","Cash only":"ጥሬ ገንዘብ ብቻ","All history":"ሁሉም ታሪክ","Year":"ዓመት","Search receipt or member":"ደረሰኝ ወይም አባል ፈልግ","Refresh receipts":"ደረሰኞችን አድስ","Total receipts":"ጠቅላላ ደረሰኞች","Recorded receipts":"የተመዘገቡ ደረሰኞች","Reversed receipts":"የተሰረዙ ደረሰኞች","Net cash received":"የተጣራ የተቀበለ ገንዘብ","Receipt date":"የደረሰኝ ቀን","Collection month":"የመዋጮ ወር","Receipt":"ደረሰኝ","Member":"አባል","Total":"ጠቅላላ","Monthly":"ወርሃዊ","Penalty":"ቅጣት","Registration":"ምዝገባ","Arrears Summary":"የውዝፍ ክፍያ ማጠቃለያ","Outstanding contributions from finalized collection months.":"ከተዘጉ የመዋጮ ወራት ያልተከፈሉ መዋጮዎች።","Refresh arrears":"ውዝፍ ክፍያን አድስ","Search member":"አባል ፈልግ","Members with arrears":"ውዝፍ ያለባቸው አባላት","Outstanding months":"ያልተከፈሉ ወራት","Outstanding balance":"ያልተከፈለ ቀሪ","Unapplied monthly credit":"ያልተመደበ ወርሃዊ ክፍያ","Unpaid months":"ያልተከፈሉ ወራት","Oldest unpaid month":"ከሁሉ በፊት ያልተከፈለ ወር","Last month settled":"መጨረሻ የተከፈለበት ወር",
-"Reports & Export":"ሪፖርቶች እና ማውጫ","Prepare collection, member history, arrears and committee review reports.":"የመዋጮ፣ የአባል ታሪክ፣ የውዝፍ ክፍያ እና የኮሚቴ ግምገማ ሪፖርቶችን ያዘጋጁ።","Report type":"የሪፖርት አይነት","Monthly collection summary":"ወርሃዊ የመዋጮ ማጠቃለያ","Member contribution / payment history":"የአባል መዋጮ / የክፍያ ታሪክ","Outstanding contributions / arrears":"ያልተከፈሉ መዋጮዎች / ውዝፍ","Committee default / review history":"የኮሚቴ ግምገማ ታሪክ","From (Ethiopian date)":"ከ (የኢትዮጵያ ቀን)","To (Ethiopian date)":"እስከ (የኢትዮጵያ ቀን)","Member (optional)":"አባል (አማራጭ)","All members":"ሁሉም አባላት","Generate report":"ሪፖርት አዘጋጅ","Report":"ሪፖርት","Export for Excel (CSV)":"ወደ Excel አውጣ (CSV)","Export PDF / Print":"PDF አውጣ / አትም",
+"From month":"ከወር","From year (Ethiopian)":"ከዓመት (ኢትዮጵያዊ)","To month":"እስከ ወር","To year (Ethiopian)":"እስከ ዓመት (ኢትዮጵያዊ)","Select complete Ethiopian collection months. The range applies to receipt dates or review dates, depending on the report.":"ሙሉ የኢትዮጵያ የመዋጮ ወራትን ይምረጡ። ክልሉ እንደ ሪፖርቱ አይነት በደረሰኝ ወይም በግምገማ ቀን ላይ ይተገበራል።","Reports & Export":"ሪፖርቶች እና ማውጫ","Prepare collection, member history, arrears and committee review reports.":"የመዋጮ፣ የአባል ታሪክ፣ የውዝፍ ክፍያ እና የኮሚቴ ግምገማ ሪፖርቶችን ያዘጋጁ።","Report type":"የሪፖርት አይነት","Monthly collection summary":"ወርሃዊ የመዋጮ ማጠቃለያ","Member contribution / payment history":"የአባል መዋጮ / የክፍያ ታሪክ","Outstanding contributions / arrears":"ያልተከፈሉ መዋጮዎች / ውዝፍ","Committee default / review history":"የኮሚቴ ግምገማ ታሪክ","From (Ethiopian date)":"ከ (የኢትዮጵያ ቀን)","To (Ethiopian date)":"እስከ (የኢትዮጵያ ቀን)","Member (optional)":"አባል (አማራጭ)","All members":"ሁሉም አባላት","Generate report":"ሪፖርት አዘጋጅ","Report":"ሪፖርት","Export for Excel (CSV)":"ወደ Excel አውጣ (CSV)","Export PDF / Print":"PDF አውጣ / አትም",
 "Members flagged after three consecutive missed applicable months.":"ተከታታይ ሶስት ወራት ያልከፈሉ አባላት።","Show":"አሳይ","Pending reviews":"በመጠባበቅ ላይ ያሉ ግምገማዎች","Decided – awaiting settlement":"ውሳኔ የተሰጣቸው – ክፍያ የሚጠብቁ","Resolved history":"የተፈቱ ጉዳዮች ታሪክ","All review history":"ሁሉም የግምገማ ታሪክ","Check for reviews":"ግምገማ አረጋግጥ","Decided cases":"ውሳኔ የተሰጣቸው ጉዳዮች","Resolved cases":"የተፈቱ ጉዳዮች","Review date":"የግምገማ ቀን","Default period":"የውዝፍ ጊዜ","Missed months":"ያልተከፈሉ ወራት","Last payment":"የመጨረሻ ክፍያ","Resolved date":"የተፈታበት ቀን","Decision / action":"ውሳኔ / እርምጃ",
 "Review recorded changes to important Edir records. Audit entries are read-only.":"በእድሩ መዝገቦች ላይ የተደረጉ ለውጦችን ይመልከቱ። የለውጥ መዝገቡ ሊቀየር አይችልም።","Record type":"የመዝገብ አይነት","All record types":"ሁሉም የመዝገብ አይነቶች","All actions":"ሁሉም ተግባሮች","Create":"መፍጠር","Update":"ማዘመን","Delete":"መሰረዝ","Search":"ፈልግ","Date and time":"ቀን እና ሰዓት","Changed by":"ለውጡን ያደረገ","Previous / new values":"የቀድሞ / አዲስ መረጃ","View changes":"ለውጦችን ይመልከቱ","Previous values:":"የቀድሞ መረጃ፦","New values:":"አዲስ መረጃ፦","No previous record":"የቀድሞ መዝገብ የለም",
 "Select decision":"ውሳኔ ይምረጡ","Continue monitoring":"ክትትል ይቀጥል","Contact member":"አባሉን ያነጋግሩ","Payment arrangement":"የክፍያ ስምምነት","Other committee decision":"ሌላ የኮሚቴ ውሳኔ","Remarks":"ማብራሪያ"
@@ -2026,8 +2046,8 @@ $('exportPdfButton').onclick=exportReportPdf;
 attachEthDatePicker('newMemberJoinDate','newMemberJoinDateCalendar');
 attachEthDatePicker('editMemberJoinDate','editMemberJoinDateCalendar');
 attachEthDatePicker('collectionDate','collectionDateCalendar');
-attachEthDatePicker('reportFrom','reportFromCalendar');
-attachEthDatePicker('reportTo','reportToCalendar');
+
+
 
 applyUiLanguage();
 
@@ -2043,8 +2063,6 @@ applyUiLanguage();
   $('year').value=d[0];
   $('newMemberJoinDate').value=ethDateInput(localDateString());
   $('collectionDate').value='';
-  $('reportFrom').value=ethDateInput(ethToGregorian(d[0],1,1));
-  $('reportTo').value=ethDateInput(localDateString());
   db.auth.getSession().then(({data,error})=>{
     if(error)msg('loginMessage',error.message,'error');
     else if(data.session)openApp(data.session);

@@ -1858,7 +1858,7 @@ function renderAuditTrail(){
     });
     const td=document.createElement('td'),details=document.createElement('details'),summary=document.createElement('summary'),pre=document.createElement('pre');
     summary.textContent='View changes';
-    pre.textContent='Previous values:\\n'+auditPrettyData(r.old_data)+'\\n\\nNew values:\\n'+auditPrettyData(r.new_data);
+    pre.textContent='Previous values:\n'+auditPrettyData(r.old_data)+'\n\nNew values:\n'+auditPrettyData(r.new_data);
     pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-width:520px;font-size:12px;background:#f7f9fb;padding:9px;border-radius:6px';
     details.append(summary,pre);td.appendChild(details);tr.appendChild(td);body.appendChild(tr);
   });

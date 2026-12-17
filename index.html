@@ -512,13 +512,20 @@ tbody tr:hover{background:#f8fbf8}
       <button id="refreshArrearsButton">Refresh arrears</button>
     </div>
 
+    <div class="controls" style="margin:12px 0">
+      <div class="field">
+        <label for="arrearsSearch">Search member</label>
+        <input id="arrearsSearch" type="search" placeholder="Member ID or name" style="width:100%;max-width:360px">
+      </div>
+    </div>
+
     <p id="arrearsMessage" class="muted"></p>
 
     <div class="stats">
       <div class="stat">Members with arrears<strong id="arrearsMembersCount">0</strong></div>
       <div class="stat">Outstanding months<strong id="arrearsMonthsCount">0</strong></div>
       <div class="stat">Outstanding balance<strong id="arrearsBalance">ETB 0</strong></div>
-      <div class="stat">Unapplied credit<strong>ETB 0</strong></div>
+      <div class="stat">Unapplied monthly credit<strong id="arrearsUnappliedCredit">ETB 0</strong></div>
     </div>
 
     <div class="table-wrap" style="margin-top:14px">
@@ -1471,9 +1478,27 @@ async function loadArrears(){
   let a=arrearsData.filter(x=>Number(x.outstanding_months||0)>0),
   months=a.reduce((s,x)=>s+Number(x.outstanding_months||0),0),
   balance=a.reduce((s,x)=>s+Number(x.outstanding_balance||0),0);
+  const {data:recordedPayments,error:paymentsError}=await db.from('member_payments').select('id,monthly_contribution_amount').eq('status','recorded');
+  if(paymentsError){
+    msg('arrearsMessage','Could not calculate unapplied monthly credit: '+paymentsError.message,'error');
+    return;
+  }
+  let unappliedCredit=0;
+  const paymentIds=(recordedPayments||[]).map(p=>p.id);
+  if(paymentIds.length){
+    const {data:activeAllocations,error:allocationsError}=await db.from('payment_allocations').select('payment_id,amount_allocated').in('payment_id',paymentIds).eq('status','active');
+    if(allocationsError){
+      msg('arrearsMessage','Could not calculate unapplied monthly credit: '+allocationsError.message,'error');
+      return;
+    }
+    const allocatedByPayment=new Map();
+    (activeAllocations||[]).forEach(x=>allocatedByPayment.set(x.payment_id,(allocatedByPayment.get(x.payment_id)||0)+num(x.amount_allocated)));
+    unappliedCredit=(recordedPayments||[]).reduce((sum,p)=>sum+Math.max(0,num(p.monthly_contribution_amount)-(allocatedByPayment.get(p.id)||0)),0);
+  }
   $('arrearsMembersCount').textContent=a.length;
   $('arrearsMonthsCount').textContent=months;
   $('arrearsBalance').textContent=money(balance);
+  $('arrearsUnappliedCredit').textContent=money(unappliedCredit);
   renderArrears();
   msg('arrearsMessage',arrearsData.length+' member summaries loaded.','success');
 }
@@ -1481,7 +1506,8 @@ async function loadArrears(){
 function renderArrears(){
   let tb=$('arrearsRows');
   tb.replaceChildren();
-  arrearsData.filter(x=>Number(x.outstanding_months||0)>0).sort((a,b)=>Number(b.outstanding_balance||0)-Number(a.outstanding_balance||0)).forEach(x=>{
+  const q=$('arrearsSearch').value.toLowerCase().trim();
+  arrearsData.filter(x=>Number(x.outstanding_months||0)>0&&[x.member_code,x.full_name].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>Number(b.outstanding_balance||0)-Number(a.outstanding_balance||0)).forEach(x=>{
     let tr=document.createElement('tr'),oldest=x.oldest_outstanding_month||'—';
     if(/^\d{4}-\d{2}/.test(String(oldest))){
       let [y,m]=String(oldest).slice(0,7).split('-');
@@ -1843,6 +1869,7 @@ $('paymentSearch').oninput=renderPayments;
 $('paymentMonthFilter').onchange=loadPayments;
 $('paymentYearFilter').onchange=loadPayments;
 $('refreshArrearsButton').onclick=loadArrears;
+$('arrearsSearch').oninput=renderArrears;
 $('generateReviewsButton').onclick=generateReviews;
 $('committeeStatusFilter').onchange=renderCommittee;
 $('reportType').onchange=updateReportFilters;

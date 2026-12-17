@@ -1913,6 +1913,12 @@ function setUiLanguage(lang){
  localStorage.setItem('edir-ui-language',uiLanguage);
  applyUiLanguage();
 }
+let uiTranslationQueued=false;
+new MutationObserver(()=>{
+ if(uiTranslationQueued)return;
+ uiTranslationQueued=true;
+ requestAnimationFrame(()=>{uiTranslationQueued=false;if(uiLanguage==='am')applyUiLanguage();});
+}).observe(document.body,{subtree:true,childList:true,characterData:true});
 
 async function openApp(session){
   currentUserId=session.user.id;

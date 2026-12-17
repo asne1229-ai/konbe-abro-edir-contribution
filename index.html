@@ -187,6 +187,7 @@ tbody tr:hover{background:#f8fbf8}
 #loginForm input{width:100%}
 .modal{border-radius:16px;padding:25px}.modal h3{color:#29483e}
 .eth-calendar{border-color:var(--line);border-radius:13px;box-shadow:0 14px 40px #203a3026}
+.language-control{display:flex;align-items:center;gap:7px}.language-control select{min-width:105px;padding:7px 9px;font-size:12px}@media(max-width:560px){.language-control label{display:none}.language-control select{min-width:92px;padding:7px}}
 @media(max-width:850px){.dashboard-lower{grid-template-columns:1fr}.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.nav{overflow-x:auto;flex-wrap:nowrap}.nav button{flex:0 0 auto}.brand-tag{display:none}}
 @media(max-width:560px){.account-bar{padding:8px 10px!important}.account-email{font-size:11px}.brand-header{padding:13px 15px}.brand-mark{width:50px;height:50px}.brand-mark svg{width:44px;height:44px}.brand-am{font-size:20px}.brand-en{font-size:9px;letter-spacing:1.3px}.brand-sub{font-size:10px}.dashboard-welcome{min-height:165px;padding:22px}.dashboard-welcome h1{font-size:26px}.welcome-emblem{width:95px;height:100px;opacity:.65}.dashboard-stats{gap:8px}.dashboard-stats .stat{padding:12px}.dashboard-stats .stat strong{font-size:24px}.card{padding:14px}.nav button{padding:9px 11px}}
 </style>
@@ -239,6 +240,7 @@ tbody tr:hover{background:#f8fbf8}
 <section id="app" class="hidden">
   <div class="card top account-bar">
     <div class="account-identity"><span class="account-dot"></span><div><div id="userEmail" class="account-email"></div><small>Signed-in account</small></div></div>
+    <div class="language-control"><label for="languageToggle" style="font-size:12px;color:#5d7067;font-weight:700">Language</label><select id="languageToggle" aria-label="Language"><option value="en">English</option><option value="am">አማርኛ</option></select></div>
     <button id="logoutButton" class="secondary">Sign out</button>
   </div>
 
@@ -1871,6 +1873,47 @@ function renderAuditTrail(){
   $('auditCount').textContent='Showing '+rows.length+' of '+auditData.length+' loaded records (latest 500).';
 }
 
+
+const UI_TRANSLATIONS={
+"Sign in":"ግባ","Use your authorized Edir account.":"የእድሩን የተፈቀደ መለያ ይጠቀሙ።","Email address":"የኢሜይል አድራሻ","Password":"የይለፍ ቃል","Signed-in account":"የገባ መለያ","Sign out":"ውጣ","Language":"ቋንቋ",
+"Dashboard":"ዳሽቦርድ","Members":"አባላት","Monthly Collection":"ወርሃዊ መዋጮ","Payment Register":"የክፍያ መዝገብ","Arrears":"ውዝፍ መዋጮ","Committee Review":"የኮሚቴ ግምገማ","Reports":"ሪፖርቶች","Audit Trail":"የለውጥ መዝገብ",
+"EDIR OVERVIEW":"የእድሩ አጠቃላይ እይታ","Edir Overview":"የእድሩ አጠቃላይ እይታ","Community, responsibility and mutual support.":"ማህበረሰብ፣ ኃላፊነት እና የጋራ መደጋገፍ።",
+"Total members":"ጠቅላላ አባላት","Registered members":"የተመዘገቡ አባላት","Active members":"ንቁ አባላት","Currently active":"በአሁኑ ጊዜ ንቁ","Inactive members":"ንቁ ያልሆኑ አባላት","Retained in the register":"በመዝገቡ ውስጥ የተቀመጡ","Monthly contribution":"ወርሃዊ መዋጮ","Standard monthly amount":"መደበኛ ወርሃዊ መጠን","Total cash received":"ጠቅላላ የተቀበለ ገንዘብ","Recorded receipts only":"የተመዘገቡ ደረሰኞች ብቻ","Outstanding contributions":"ያልተከፈለ መዋጮ","Finalized months only":"የተዘጉ ወራት ብቻ","COLLECTION PERFORMANCE":"የመዋጮ አፈጻጸም","Recent collection trend":"የቅርብ ጊዜ የመዋጮ አዝማሚያ","EDIR IDENTITY":"የእድሩ መለያ",
+"Member Register":"የአባላት መዝገብ","Add Member":"አባል ጨምር","Refresh":"አድስ","Total Members":"ጠቅላላ አባላት","Active Members":"ንቁ አባላት","Exited Members":"ከእድሩ የወጡ አባላት","Add a new member":"አዲስ አባል ጨምር","Full name":"ሙሉ ስም","Gender":"ጾታ","Select gender":"ጾታ ይምረጡ","Male":"ወንድ","Female":"ሴት","Other":"ሌላ","Prefer not to say":"መግለጽ አልፈልግም","Phone number":"ስልክ ቁጥር","Joining date (Ethiopian)":"የተቀላቀሉበት ቀን (ኢትዮጵያዊ)","Save Member":"አባሉን መዝግብ","Cancel":"ሰርዝ","Edit Member":"የአባል መረጃ አስተካክል","Save Changes":"ለውጦችን መዝግብ","Member ID":"የአባል መለያ","Member name":"የአባል ስም","No.":"ተ.ቁ","Full Name":"ሙሉ ስም","Phone Number":"ስልክ ቁጥር","Joining Date":"የተቀላቀሉበት ቀን","Status":"ሁኔታ","Action":"ተግባር",
+"Prepare member assessments and cash entries, then finalize the batch.":"የአባላትን ግምቶችና የገንዘብ ግቤቶች አዘጋጅተው የወሩን ሂደት ያጠናቅቁ።","Month":"ወር","Ethiopian year":"የኢትዮጵያ ዓመት","Collection date (Ethiopian)":"የመዋጮ ቀን (ኢትዮጵያዊ)","Load month":"ወሩን ክፈት","Open month":"ወሩን ክፈት","Finalize & close month":"ወሩን አጠናቅቅና ዝጋ","Reopen month":"ወሩን እንደገና ክፈት","Applicable members":"ተገቢነት ያላቸው አባላት","Monthly obligations":"ወርሃዊ ግዴታ","Monthly cash received":"በወሩ የተቀበለ ገንዘብ","Save draft":"ጊዜያዊ መዝግብ","Dues":"ውዝፍ ክፍያ","Assessment":"የክፍያ ግምት","Cash received":"የተቀበለ ገንዘብ","Previous monthly arrears":"ያለፈ ወር ውዝፍ","Current month due":"የዚህ ወር ክፍያ","Total monthly due":"ጠቅላላ ወርሃዊ ክፍያ","Penalty due":"ቅጣት","Registration due":"የምዝገባ ክፍያ","Other due":"ሌላ ክፍያ","Assess penalty":"ቅጣት ገምት","Assess registration":"የምዝገባ ክፍያ ገምት","Assess other":"ሌላ ክፍያ ገምት","Cash monthly contribution":"የወር መዋጮ ገንዘብ","Cash penalty":"የቅጣት ክፍያ","Cash registration":"የምዝገባ ክፍያ","Cash other":"ሌላ የተቀበለ ገንዘብ","Other cash description":"የሌላ ክፍያ መግለጫ",
+"Search official receipts and review any reversals.":"ይፋዊ ደረሰኞችን ይፈልጉ እና የተሰረዙ ደረሰኞችን ይመልከቱ።","Cash only":"ጥሬ ገንዘብ ብቻ","All history":"ሁሉም ታሪክ","Year":"ዓመት","Search receipt or member":"ደረሰኝ ወይም አባል ፈልግ","Refresh receipts":"ደረሰኞችን አድስ","Total receipts":"ጠቅላላ ደረሰኞች","Recorded receipts":"የተመዘገቡ ደረሰኞች","Reversed receipts":"የተሰረዙ ደረሰኞች","Net cash received":"የተጣራ የተቀበለ ገንዘብ","Receipt date":"የደረሰኝ ቀን","Collection month":"የመዋጮ ወር","Receipt":"ደረሰኝ","Member":"አባል","Total":"ጠቅላላ","Monthly":"ወርሃዊ","Penalty":"ቅጣት","Registration":"ምዝገባ","Arrears Summary":"የውዝፍ ክፍያ ማጠቃለያ","Outstanding contributions from finalized collection months.":"ከተዘጉ የመዋጮ ወራት ያልተከፈሉ መዋጮዎች።","Refresh arrears":"ውዝፍ ክፍያን አድስ","Search member":"አባል ፈልግ","Members with arrears":"ውዝፍ ያለባቸው አባላት","Outstanding months":"ያልተከፈሉ ወራት","Outstanding balance":"ያልተከፈለ ቀሪ","Unapplied monthly credit":"ያልተመደበ ወርሃዊ ክፍያ","Unpaid months":"ያልተከፈሉ ወራት","Oldest unpaid month":"ከሁሉ በፊት ያልተከፈለ ወር","Last month settled":"መጨረሻ የተከፈለበት ወር",
+"Reports & Export":"ሪፖርቶች እና ማውጫ","Prepare collection, member history, arrears and committee review reports.":"የመዋጮ፣ የአባል ታሪክ፣ የውዝፍ ክፍያ እና የኮሚቴ ግምገማ ሪፖርቶችን ያዘጋጁ።","Report type":"የሪፖርት አይነት","Monthly collection summary":"ወርሃዊ የመዋጮ ማጠቃለያ","Member contribution / payment history":"የአባል መዋጮ / የክፍያ ታሪክ","Outstanding contributions / arrears":"ያልተከፈሉ መዋጮዎች / ውዝፍ","Committee default / review history":"የኮሚቴ ግምገማ ታሪክ","From (Ethiopian date)":"ከ (የኢትዮጵያ ቀን)","To (Ethiopian date)":"እስከ (የኢትዮጵያ ቀን)","Member (optional)":"አባል (አማራጭ)","All members":"ሁሉም አባላት","Generate report":"ሪፖርት አዘጋጅ","Report":"ሪፖርት","Export for Excel (CSV)":"ወደ Excel አውጣ (CSV)","Export PDF / Print":"PDF አውጣ / አትም",
+"Members flagged after three consecutive missed applicable months.":"ተከታታይ ሶስት ወራት ያልከፈሉ አባላት።","Show":"አሳይ","Pending reviews":"በመጠባበቅ ላይ ያሉ ግምገማዎች","Decided – awaiting settlement":"ውሳኔ የተሰጣቸው – ክፍያ የሚጠብቁ","Resolved history":"የተፈቱ ጉዳዮች ታሪክ","All review history":"ሁሉም የግምገማ ታሪክ","Check for reviews":"ግምገማ አረጋግጥ","Decided cases":"ውሳኔ የተሰጣቸው ጉዳዮች","Resolved cases":"የተፈቱ ጉዳዮች","Review date":"የግምገማ ቀን","Default period":"የውዝፍ ጊዜ","Missed months":"ያልተከፈሉ ወራት","Last payment":"የመጨረሻ ክፍያ","Resolved date":"የተፈታበት ቀን","Decision / action":"ውሳኔ / እርምጃ",
+"Review recorded changes to important Edir records. Audit entries are read-only.":"በእድሩ መዝገቦች ላይ የተደረጉ ለውጦችን ይመልከቱ። የለውጥ መዝገቡ ሊቀየር አይችልም።","Record type":"የመዝገብ አይነት","All record types":"ሁሉም የመዝገብ አይነቶች","All actions":"ሁሉም ተግባሮች","Create":"መፍጠር","Update":"ማዘመን","Delete":"መሰረዝ","Search":"ፈልግ","Date and time":"ቀን እና ሰዓት","Changed by":"ለውጡን ያደረገ","Previous / new values":"የቀድሞ / አዲስ መረጃ","View changes":"ለውጦችን ይመልከቱ","Previous values:":"የቀድሞ መረጃ፦","New values:":"አዲስ መረጃ፦","No previous record":"የቀድሞ መዝገብ የለም",
+"Select decision":"ውሳኔ ይምረጡ","Continue monitoring":"ክትትል ይቀጥል","Contact member":"አባሉን ያነጋግሩ","Payment arrangement":"የክፍያ ስምምነት","Other committee decision":"ሌላ የኮሚቴ ውሳኔ","Remarks":"ማብራሪያ"
+};
+const UI_REVERSE_TRANSLATIONS=Object.fromEntries(Object.entries(UI_TRANSLATIONS).map(([en,am])=>[am,en]));
+let uiLanguage=localStorage.getItem('edir-ui-language')==='am'?'am':'en';
+function translateUiValue(value){
+ const trimmed=value.trim();
+ if(!trimmed)return value;
+ const translated=uiLanguage==='am'?(UI_TRANSLATIONS[trimmed]||trimmed):(UI_REVERSE_TRANSLATIONS[trimmed]||trimmed);
+ if(translated===trimmed)return value;
+ const leading=value.match(/^\\s*/)?.[0]||'',trailing=value.match(/\\s*$/)?.[0]||'';
+ return leading+translated+trailing;
+}
+function applyUiLanguage(){
+ document.documentElement.lang=uiLanguage==='am'?'am':'en';
+ const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ let node;
+ while(node=walker.nextNode()){const next=translateUiValue(node.nodeValue);if(next!==node.nodeValue)node.nodeValue=next;}
+ document.querySelectorAll('input[placeholder],button[title],input[aria-label],select[aria-label]').forEach(el=>{
+  for(const attr of ['placeholder','title','aria-label'])if(el.hasAttribute(attr)){const v=el.getAttribute(attr),n=translateUiValue(v);if(n!==v)el.setAttribute(attr,n);}
+ });
+ const toggle=document.getElementById('languageToggle');
+ if(toggle&&toggle.value!==uiLanguage)toggle.value=uiLanguage;
+}
+function setUiLanguage(lang){
+ uiLanguage=lang==='am'?'am':'en';
+ localStorage.setItem('edir-ui-language',uiLanguage);
+ applyUiLanguage();
+}
+
 async function openApp(session){
   currentUserId=session.user.id;
   $('loginCard').classList.add('hidden');
@@ -1892,6 +1935,8 @@ $('loginForm').onsubmit=async e=>{
   }
   await openApp(data.session);
 };
+
+$('languageToggle').onchange=e=>setUiLanguage(e.target.value);
 
 $('logoutButton').onclick=async()=>{
   await db.auth.signOut();
@@ -1977,6 +2022,8 @@ attachEthDatePicker('editMemberJoinDate','editMemberJoinDateCalendar');
 attachEthDatePicker('collectionDate','collectionDateCalendar');
 attachEthDatePicker('reportFrom','reportFromCalendar');
 attachEthDatePicker('reportTo','reportToCalendar');
+
+applyUiLanguage();
 
 (function init(){
   ETH_MONTHS.slice(0,12).forEach((n,i)=>{

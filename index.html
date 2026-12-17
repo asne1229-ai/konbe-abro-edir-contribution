@@ -473,6 +473,13 @@ tbody tr:hover{background:#f8fbf8}
       <button id="refreshPaymentsButton" class="secondary">Refresh receipts</button>
     </div>
 
+    <div class="stats payment-stats" aria-live="polite" style="margin:14px 0">
+      <div class="stat">Total receipts<strong id="paymentTotalCount">0</strong></div>
+      <div class="stat">Recorded receipts<strong id="paymentRecordedCount">0</strong></div>
+      <div class="stat">Reversed receipts<strong id="paymentReversedCount">0</strong></div>
+      <div class="stat">Net cash received<strong id="paymentNetCash">ETB 0</strong></div>
+    </div>
+
     <p id="paymentsListMessage" class="muted"></p>
 
     <div class="table-wrap">
@@ -1327,10 +1334,17 @@ async function loadPayments(){
 function renderPayments(){
   let q=$('paymentSearch').value.toLowerCase().trim(),tb=$('paymentRows');
   tb.replaceChildren();
-  paymentData.filter(p=>{
+  const visiblePayments=paymentData.filter(p=>{
     let m=members.find(x=>x.id===p.member_id)||{};
     return [p.receipt_number,m.member_code,m.full_name].some(v=>String(v||'').toLowerCase().includes(q));
-  }).forEach(p=>{
+  });
+  const recorded=visiblePayments.filter(p=>p.status==='recorded');
+  const reversed=visiblePayments.filter(p=>p.status!=='recorded');
+  $('paymentTotalCount').textContent=visiblePayments.length;
+  $('paymentRecordedCount').textContent=recorded.length;
+  $('paymentReversedCount').textContent=reversed.length;
+  $('paymentNetCash').textContent=money(recorded.reduce((sum,p)=>sum+num(p.amount_received),0));
+  visiblePayments.forEach(p=>{
     let m=members.find(x=>x.id===p.member_id)||{},tr=document.createElement('tr');
     [displayDate(p.payment_date),p.collection_month_label||'—',p.receipt_number,(m.member_code||'')+' — '+(m.full_name||'Unknown'),money(p.amount_received),money(p.monthly_contribution_amount),money(p.penalty_amount),money(p.registration_amount),money(p.other_amount)+(p.other_note?' — '+p.other_note:'')].forEach(v=>{
       let td=document.createElement('td');

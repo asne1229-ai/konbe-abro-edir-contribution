@@ -1815,7 +1815,7 @@ function auditPrettyData(data){
       return out;
     }
     if(typeof value==='string'&&/^\\d{4}-\\d{2}-\\d{2}(T.*)?$/.test(value)){
-      return value.includes('T')?auditDate(value):displayDate(value);
+      return auditDate(value);
     }
     if(key==='status')return ({active:'Active',inactive:'Inactive',open:'Open',draft:'Draft',closed:'Finalized',reversed:'Reversed',recorded:'Recorded',pending:'Pending',decided:'Decided',resolved:'Resolved'})[value]||value;
     return value;

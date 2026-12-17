@@ -771,7 +771,7 @@ async function loadDashboardCounts(){
     db.from('members').select('id',{count:'exact',head:true}).eq('status','inactive'),
     db.from('member_payments').select('amount_received,collection_period_id').eq('status','recorded').limit(5000),
     db.rpc('get_member_arrears_summary'),
-    db.from('collection_periods').select('id,collection_year,collection_month').order('collection_year',{ascending:false}).order('collection_month',{ascending:false}).limit(6)
+    db.from('collection_periods').select('id,collection_year,collection_month').eq('status','closed').order('collection_year',{ascending:false}).order('collection_month',{ascending:false}).limit(6)
   ]);
   if(a.error||b.error||c.error){
     $('totalMembers').textContent=$('activeMembers').textContent=$('inactiveMembers').textContent='—';

@@ -1026,7 +1026,7 @@ async function loadMemberProfileFinancials(){
   });
   const activeObligations=obligations.filter(o=>o.status==='active');
   const totalDue=activeObligations.reduce((sum,o)=>sum+num(o.amount_due),0);
-  const totalPaid=activeObligations.reduce((sum,o)=>sum+Math.min(num(o.amount_due),paidByObligation.get(o.id)||0),0);
+  const totalPaid=payments.filter(p=>p.status==='recorded').reduce((sum,p)=>sum+num(p.monthly_contribution_amount),0);
   const outstanding=activeObligations.reduce((sum,o)=>sum+Math.max(0,num(o.amount_due)-(paidByObligation.get(o.id)||0)),0);
   const unpaid=activeObligations.filter(o=>num(o.amount_due)-(paidByObligation.get(o.id)||0)>0);
   $('profileTotalDue').textContent=money(totalDue);$('profileTotalPaid').textContent=money(totalPaid);
@@ -1077,8 +1077,7 @@ async function loadMemberProfileFinancials(){
 }
 function printMemberStatement(){
  if(!selectedProfileMember)return;
- const m=selectedProfileMember,sections=['profileMonthlyAccordion','profilePaymentsAccordion','profileCommitteeAccordion','profileOtherFinanceAccordion'];
- sections.forEach(id=>$(id).open=true);
+ const m=selectedProfileMember;
  const panel=$('memberProfilePanel'),printWindow=window.open('','_blank','width=1100,height=800');
  if(!printWindow){notify('Please allow pop-ups to print the member statement.','warning');return;}
  const clone=panel.cloneNode(true);
@@ -2174,6 +2173,8 @@ const UI_TRANSLATIONS={
 // Application messages and confirmations are translated at the point of display,
 // so dynamically generated alerts follow the selected language too.
 Object.assign(UI_TRANSLATIONS,{
+"FINANCIAL OVERVIEW":"የፋይናንስ አጠቃላይ እይታ","Contribution Summary":"የመዋጮ ማጠቃለያ","Current position based on recorded obligations and active allocations.":"በተመዘገቡ ግዴታዎችና ንቁ የክፍያ ምደባዎች ላይ የተመሰረተ የአሁኑ ሁኔታ።","LIVE RECORD":"ወቅታዊ መዝገብ","Total contributions due":"ጠቅላላ የመዋጮ ግዴታ","Total amount paid":"ጠቅላላ የተከፈለ መጠን","Outstanding balance":"ያልተከፈለ ቀሪ","Unpaid months":"ያልተከፈሉ ወራት","Oldest unpaid Ethiopian month":"ከሁሉ በፊት ያልተከፈለ የኢትዮጵያ ወር","Monthly Contribution History":"ወርሃዊ የመዋጮ ታሪክ","Month-by-month obligations, amounts paid and balances":"የወር ግዴታዎች፣ የተከፈለ መጠንና ቀሪ","Expand details":"ዝርዝሩን ክፈት","Payment and Receipt History":"የክፍያና ደረሰኝ ታሪክ","Receipt date, collection month, allocation months and reversals":"የደረሰኝ ቀን፣ የመዋጮ ወር፣ የተመደቡ ወራትና ስረዛዎች","Committee Review History":"የኮሚቴ ግምገማ ታሪክ","Defaults, referrals, decisions and follow-up remarks":"ውዝፍ፣ ሪፈራል፣ ውሳኔዎችና የክትትል ማስታወሻዎች","Other Financial Records":"ሌሎች የፋይናንስ መዝገቦች","Registration fees, penalties, other payments and adjustments":"የምዝገባ ክፍያዎች፣ ቅጣቶች፣ ሌሎች ክፍያዎችና ማስተካከያዎች","MEMBER REPORT":"የአባል ሪፖርት","Member Statement":"የአባል መግለጫ","Printable consolidated financial and contribution history for this member.":"የዚህ አባል የፋይናንስና የመዋጮ ታሪክ የተጠቃለለ ለማተም የሚዘጋጅ ሰነድ።","Print / Save as PDF":"አትም / እንደ PDF አስቀምጥ","Unable to load this section: ":"ይህን ክፍል መጫን አልተቻለም፦ ","No monthly contribution obligations recorded.":"የወርሃዊ መዋጮ ግዴታ አልተመዘገበም።","No payment receipts recorded for this member.":"ለዚህ አባል የክፍያ ደረሰኝ አልተመዘገበም።","No committee review history recorded.":"የኮሚቴ ግምገማ ታሪክ አልተመዘገበም።","No other financial records recorded.":"ሌሎች የፋይናንስ መዝገቦች አልተመዘገቡም።"
+,
 "OK":"እሺ","Error":"ስህተት","Please note":"ማስታወሻ","Information":"መረጃ","Completed":"ተጠናቋል","Reason for reversing receipt":"ደረሰኙን ለመሰረዝ ምክንያት",
 "Loading members...":"የአባላት መረጃ በመጫን ላይ...","Could not load members: ":"አባላትን መጫን አልተቻለም፦ "," member records loaded.":" የአባላት መዝገቦች ተጭነዋል።",
 "Enter a valid name and joining date.":"ትክክለኛ ስምና የተቀላቀሉበትን ቀን ያስገቡ።","Enter a valid member name and joining date.":"ትክክለኛ የአባል ስምና የተቀላቀሉበትን ቀን ያስገቡ።",

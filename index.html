@@ -913,10 +913,10 @@ async function openMemberProfile(m){
  $('memberProfileHeading').textContent='Member Profile';$('memberProfileSubheading').textContent=m.member_code+' – '+m.full_name;$('profileMemberCode').textContent=m.member_code||'—';$('profileMemberName').textContent=m.full_name||'—';$('profileMemberGender').textContent=m.gender||'—';$('profileMemberPhone').textContent=m.phone_number||'—';
  const isActive=m.status==='active',exitDate=m.deactivated_at?addisDateString(m.deactivated_at):null,endDate=isActive?addisDateString():exitDate;
  $('profileMembershipStatus').textContent=isActive?'Active':'Exited';$('profileMembershipStatus').classList.toggle('exited',!isActive);
- $('profileMemberJoined').textContent=m.joined_on?displayDate(m.joined_on):'Not recorded';
- $('profileMemberExit').textContent=isActive?'Not exited':(exitDate?displayDate(exitDate):'Not recorded');
- $('profileMembershipThrough').textContent=isActive?'Today':(exitDate?displayDate(exitDate):'Not recorded');
- $('profileMembershipDuration').textContent=m.joined_on?membershipDuration(m.joined_on,endDate):'Not available';
+ $('profileMemberJoined').textContent=translateAppText(m.joined_on?displayDate(m.joined_on):'Not recorded');
+ $('profileMemberExit').textContent=translateAppText(isActive?'Not exited':(exitDate?displayDate(exitDate):'Not recorded'));
+ $('profileMembershipThrough').textContent=translateAppText(isActive?'Today':(exitDate?displayDate(exitDate):'Not recorded'));
+ $('profileMembershipDuration').textContent=translateAppText(m.joined_on?membershipDuration(m.joined_on,endDate):'Not available');
  resetMemberInformationForm();await loadMemberInformation();
 }
 function closeMemberProfile(){selectedProfileMember=null;$('memberProfilePanel').classList.add('hidden');$('memberSummaryStats').classList.remove('hidden');$('memberListPanel').classList.remove('hidden');$('memberActions').classList.remove('hidden');}

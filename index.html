@@ -1519,16 +1519,24 @@ async function loadArrears(){
   msg('arrearsMessage',arrearsData.length+' member summaries loaded.','success');
 }
 
+function formatEthiopianMonth(value){
+  if(value===null||value===undefined||value==='')return '—';
+  const raw=String(value).trim();
+  let iso='';
+  if(/^\d{4}-\d{2}$/.test(raw))iso=raw+'-01';
+  else if(/^\d{4}-\d{2}-\d{2}/.test(raw))iso=raw.slice(0,10);
+  else return raw;
+  const parts=ethParts(iso);
+  if(!Number.isFinite(parts[0])||!Number.isFinite(parts[1])||parts[1]<1||parts[1]>13)return '—';
+  return monthName(parts[0],parts[1]);
+}
+
 function renderArrears(){
   let tb=$('arrearsRows');
   tb.replaceChildren();
   const q=$('arrearsSearch').value.toLowerCase().trim();
   arrearsData.filter(x=>Number(x.outstanding_months||0)>0&&[x.member_code,x.full_name].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>Number(b.outstanding_balance||0)-Number(a.outstanding_balance||0)).forEach(x=>{
-    let tr=document.createElement('tr'),oldest=x.oldest_outstanding_month||'—';
-    if(/^\d{4}-\d{2}/.test(String(oldest))){
-      let [y,m]=String(oldest).slice(0,7).split('-');
-      let ep=ethParts(oldest);oldest=monthName(ep[0],ep[1]);
-    }
+    let tr=document.createElement('tr'),oldest=formatEthiopianMonth(x.oldest_outstanding_month);
     [x.member_code,x.full_name,x.member_status||x.status||'',x.outstanding_months,money(x.outstanding_balance),oldest,x.latest_paid_month||'—'].forEach(v=>{
       let td=document.createElement('td');
       td.textContent=v??'';
@@ -1547,7 +1555,7 @@ function populateReportMembers(){
 }
 function initReportMonthFilters(){
  const [cy,cm]=ethParts(localDateString());
- const mo=ETH_MONTHS.map((n,i)=>`<option value="${i+1}">${n}</option>`).join('');
+ const mo=ETH_MONTHS.slice(0,12).map((n,i)=>`<option value="${i+1}">${n}</option>`).join('');
  ['reportFromMonth','reportToMonth'].forEach(id=>$(id).innerHTML=mo);
  const ys=[];for(let y=Math.max(2000,cy-20);y<=cy+2;y++)ys.push(y);
  const yo=ys.map(y=>`<option value="${y}">${y}</option>`).join('');
@@ -1558,7 +1566,7 @@ function initReportMonthFilters(){
 function reportMonthRange(){
  const fy=Number($('reportFromYear').value),fm=Number($('reportFromMonth').value),ty=Number($('reportToYear').value),tm=Number($('reportToMonth').value);
  if(!fy||!fm||!ty||!tm||fy>ty||(fy===ty&&fm>tm))return null;
- const ny=tm===13?ty+1:ty,nm=tm===13?1:tm+1;
+ const ny=tm===12?ty+1:ty,nm=tm===12?1:tm+1;
  return {from:ethToGregorian(fy,fm,1),toExclusive:ethToGregorian(ny,nm,1),fromLabel:monthName(fy,fm),toLabel:monthName(ty,tm)};
 }
 function updateReportFilters(){
@@ -1598,11 +1606,11 @@ async function runReport(){
    currentReport={title:type==='collections'?'Monthly Collection Summary':'Member Contribution / Payment History',subtitle:range.fromLabel+' to '+range.toLabel+(memberId?' — '+(mm.get(memberId)?.full_name||'Selected member'):' — All members'),headers:['Receipt date','Collection month','Receipt number','Member ID','Member name','Status','Monthly contribution','Penalty','Registration','Other','Total received','Other description'],rows:ps.map(p=>{let m=mm.get(p.member_id)||{};return [displayDate(p.payment_date),pm.get(p.collection_period_id)||'—',p.receipt_number,m.member_code||'',m.full_name||'Unknown',p.status,money(p.monthly_contribution_amount),money(p.penalty_amount),money(p.registration_amount),money(p.other_amount),money(p.amount_received),p.other_note||''];}),stats:reportStats};
   }else if(type==='arrears'){
    let res=await db.rpc('get_member_arrears_summary');if(res.error)throw res.error;let ar=(res.data||[]).filter(x=>Number(x.outstanding_months||0)>0);
-   currentReport={title:'Outstanding Contributions / Arrears',subtitle:'Current snapshot as of '+displayDate(localDateString()),headers:['Member ID','Member name','Status','Unpaid months','Outstanding balance','Oldest unpaid month'],rows:ar.map(x=>{let m=mm.get(x.member_id)||{},o=x.oldest_outstanding_month||'—';if(/^\\d{4}-\\d{2}/.test(String(o))){let raw=String(o),ep=ethParts(raw.length===7?raw+'-01':raw.slice(0,10));o=monthName(ep[0],ep[1]);}return [m.member_code||x.member_code||'',m.full_name||x.full_name||'',m.status||x.member_status||'',x.outstanding_months,money(x.outstanding_balance),o];}),stats:[['Members with arrears',String(ar.length)],['Outstanding months',String(ar.reduce((a,x)=>a+Number(x.outstanding_months||0),0))],['Outstanding balance',money(ar.reduce((a,x)=>a+Number(x.outstanding_balance||0),0))]]};
+   currentReport={title:'Outstanding Contributions / Arrears',subtitle:'Current snapshot as of '+displayDate(localDateString()),headers:['Member ID','Member name','Status','Unpaid months','Outstanding balance','Oldest unpaid month'],rows:ar.map(x=>{let m=mm.get(x.member_id)||{},o=formatEthiopianMonth(x.oldest_outstanding_month);return [m.member_code||x.member_code||'',m.full_name||x.full_name||'',m.status||x.member_status||'',x.outstanding_months,money(x.outstanding_balance),o];}),stats:[['Members with arrears',String(ar.length)],['Outstanding months',String(ar.reduce((a,x)=>a+Number(x.outstanding_months||0),0))],['Outstanding balance',money(ar.reduce((a,x)=>a+Number(x.outstanding_balance||0),0))]]};
   }else{
    let q=db.from('committee_reviews').select('member_id,review_date,default_start_year,default_start_month,default_end_year,default_end_month,missed_months,outstanding_balance,last_payment_date,status,resolved_at,decision,decision_date,remarks').gte('review_date',from).lt('review_date',toExclusive).order('review_date',{ascending:true}).limit(5000);
    if(memberId)q=q.eq('member_id',memberId);let res=await q;if(res.error)throw res.error;let rs=res.data||[];
-   currentReport={title:'Committee Default / Review History',subtitle:$('reportFrom').value+' to '+$('reportTo').value+(memberId?' — '+(mm.get(memberId)?.full_name||'Selected member'):' — All members'),headers:['Member ID','Member name','Review date','Default period','Missed months','Outstanding balance','Last payment','Status','Resolved date','Decision','Remarks'],rows:rs.map(r=>{let m=mm.get(r.member_id)||{},a=r.default_start_year&&r.default_start_month?monthName(r.default_start_year,r.default_start_month):'—',b=r.default_end_year&&r.default_end_month?monthName(r.default_end_year,r.default_end_month):'—';return [m.member_code||'',m.full_name||'',displayDate(r.review_date),a===b?a:a+' – '+b,r.missed_months,money(r.outstanding_balance),displayDate(r.last_payment_date),r.status,displayDate(r.resolved_at),r.decision||'',r.remarks||''];}),stats:[['Review records',String(rs.length)],['Pending',String(rs.filter(x=>x.status==='pending').length)],['Decided',String(rs.filter(x=>x.status==='decided').length)],['Resolved',String(rs.filter(x=>x.status==='resolved').length)]]};
+   currentReport={title:'Committee Default / Review History',subtitle:range.fromLabel+' to '+range.toLabel+(memberId?' — '+(mm.get(memberId)?.full_name||'Selected member'):' — All members'),headers:['Member ID','Member name','Review date','Default period','Missed months','Outstanding balance','Last payment','Status','Resolved date','Decision','Remarks'],rows:rs.map(r=>{let m=mm.get(r.member_id)||{},a=r.default_start_year&&r.default_start_month?monthName(r.default_start_year,r.default_start_month):'—',b=r.default_end_year&&r.default_end_month?monthName(r.default_end_year,r.default_end_month):'—';return [m.member_code||'',m.full_name||'',displayDate(r.review_date),a===b?a:a+' – '+b,r.missed_months,money(r.outstanding_balance),displayDate(r.last_payment_date),r.status,displayDate(r.resolved_at),r.decision||'',r.remarks||''];}),stats:[['Review records',String(rs.length)],['Pending',String(rs.filter(x=>x.status==='pending').length)],['Decided',String(rs.filter(x=>x.status==='decided').length)],['Resolved',String(rs.filter(x=>x.status==='resolved').length)]]};
   }
   renderReport();
   if(currentReport.rows.length){

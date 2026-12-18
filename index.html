@@ -182,6 +182,7 @@ input:focus,select:focus{border-color:#7da99a}
 table{min-width:800px}th{background:#f0f5f1;color:#52685d;font-size:11px;text-transform:uppercase;letter-spacing:.35px}td{font-size:12px;color:#40554a}th,td{padding:11px 10px;border-bottom:1px solid #e9efea}
 tbody tr:hover{background:#f8fbf8}
 .pill{background:#edf4ee;color:#476356}.small{font-size:11px}
+.member-profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0 18px}.member-profile-item{background:#f5f8f5;border:1px solid var(--line);border-radius:10px;padding:12px}.member-profile-item span{display:block;color:#718078;font-size:11px;margin-bottom:4px}.member-profile-item strong{color:#29483e;font-size:13px;overflow-wrap:anywhere}.information-entry{border:1px solid var(--line);border-radius:12px;padding:15px;margin:10px 0;background:#fff}.information-entry-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.information-entry h4{margin:0 0 5px;color:#29483e}.information-entry p{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0}.information-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.information-form .field:last-of-type{grid-column:1/-1}.information-form textarea{width:100%;min-height:130px;resize:vertical;padding:10px 12px;border:1px solid #d5dfd8;border-radius:9px;font:inherit;color:var(--ink)}@media(max-width:600px){.information-form{grid-template-columns:1fr}.information-form .field:last-of-type{grid-column:auto}}
 #loginCard{max-width:430px;margin:7vh auto;padding:28px}
 #loginCard h2{color:#29483e}
 #loginForm input{width:100%}
@@ -306,7 +307,7 @@ tbody tr:hover{background:#f8fbf8}
   <section id="membersSection" class="card hidden">
     <div class="top">
       <h2 class="page-title">Member Register</h2>
-      <div class="member-actions">
+      <div class="member-actions" id="memberActions">
         <button id="addMemberButton">Add Member</button>
         <button id="refreshButton" class="secondary">Refresh</button>
       </div>
@@ -340,6 +341,24 @@ tbody tr:hover{background:#f8fbf8}
       </form>
       <p class="muted">Member ID cannot be changed. Leave joining date blank if it is not known.</p>
     </div>
+    <div id="memberProfilePanel" class="card panel hidden">
+      <div class="top"><div><h3 id="memberProfileHeading">Member Profile</h3><p id="memberProfileSubheading" class="muted small"></p></div><button type="button" id="backToMemberListButton" class="secondary">Back to Members</button></div>
+      <div class="member-profile-grid">
+        <div class="member-profile-item"><span>Member ID</span><strong id="profileMemberCode">—</strong></div><div class="member-profile-item"><span>Full name</span><strong id="profileMemberName">—</strong></div><div class="member-profile-item"><span>Gender</span><strong id="profileMemberGender">—</strong></div><div class="member-profile-item"><span>Phone number</span><strong id="profileMemberPhone">—</strong></div><div class="member-profile-item"><span>Joining date</span><strong id="profileMemberJoined">—</strong></div><div class="member-profile-item"><span>Status</span><strong id="profileMemberStatus">—</strong></div>
+      </div>
+      <div class="top" style="margin-top:20px"><div><h3 style="margin:0">Member Information Log</h3><p class="muted small" style="margin:3px 0">Additional dated information recorded about this member.</p></div><button type="button" id="addMemberInformationButton">Add Information</button></div>
+      <div id="memberInformationFormPanel" class="card panel hidden" style="margin-top:12px">
+        <h4 id="memberInformationFormHeading">Add Information</h4>
+        <form id="memberInformationForm" class="information-form">
+          <div class="field"><label for="memberInformationDate">Date (Ethiopian)</label><div class="date-picker-wrap"><input id="memberInformationDate" type="text" placeholder="Choose Ethiopian date" readonly required><button type="button" class="calendar-trigger" id="memberInformationDateCalendar" aria-label="Choose information date">▦</button></div></div>
+          <div class="field"><label for="memberInformationTitle">Title</label><input id="memberInformationTitle" type="text" maxlength="200" required placeholder="What is this information about?"></div>
+          <div class="field"><label for="memberInformationText">Information</label><textarea id="memberInformationText" maxlength="10000" required placeholder="Enter the information here..."></textarea></div>
+          <div class="controls"><button type="submit" id="saveMemberInformationButton">Save Information</button><button type="button" id="cancelMemberInformationButton" class="secondary">Cancel</button></div>
+        </form>
+      </div>
+      <p id="memberProfileMessage" class="muted"></p><div id="memberInformationEntries"><p class="muted">Loading member information...</p></div>
+    </div>
+    <div id="memberListPanel">
     <input id="memberSearch" type="search" placeholder="Search ID, name or phone number" style="width:100%;max-width:420px">
     <p id="memberMessage"></p>
     <div class="table-wrap">
@@ -347,6 +366,7 @@ tbody tr:hover{background:#f8fbf8}
         <thead><tr><th>No.</th><th>Member ID</th><th>Full Name</th><th>Gender</th><th>Phone Number</th><th>Joining Date</th><th>Status</th><th>Action</th></tr></thead>
         <tbody id="memberRows"></tbody>
       </table>
+    </div>
     </div>
   </section>
 
@@ -848,11 +868,37 @@ function renderMembers(){
       const td=document.createElement('td');td.textContent=v??'';tr.appendChild(td);
     });
     const td=document.createElement('td');
-    const edit=document.createElement('button');edit.className='secondary';edit.textContent='Edit';edit.onclick=()=>editMember(m);td.appendChild(edit);
+    const view=document.createElement('button');view.className='secondary';view.textContent='View Profile';view.onclick=()=>openMemberProfile(m);td.appendChild(view);
+    const edit=document.createElement('button');edit.className='secondary';edit.textContent='Edit';edit.style.marginLeft='6px';edit.onclick=()=>editMember(m);td.appendChild(edit);
     if(m.status==='active'){const b=document.createElement('button');b.className='danger';b.textContent='Deactivate';b.style.marginLeft='6px';b.onclick=()=>deactivateMember(m);td.appendChild(b);}
     tr.appendChild(td);tb.appendChild(tr);
   });
 }
+
+
+let selectedProfileMember=null;
+async function openMemberProfile(m){
+ selectedProfileMember=m;$('addMemberPanel').classList.add('hidden');$('editMemberPanel').classList.add('hidden');$('memberSummaryStats').classList.add('hidden');$('memberListPanel').classList.add('hidden');$('memberProfilePanel').classList.remove('hidden');$('memberActions').classList.add('hidden');
+ $('memberProfileHeading').textContent='Member Profile';$('memberProfileSubheading').textContent=m.member_code+' – '+m.full_name;$('profileMemberCode').textContent=m.member_code||'—';$('profileMemberName').textContent=m.full_name||'—';$('profileMemberGender').textContent=m.gender||'—';$('profileMemberPhone').textContent=m.phone_number||'—';$('profileMemberJoined').textContent=m.joined_on?displayDate(m.joined_on):'—';$('profileMemberStatus').textContent=m.status==='active'?'Active':'Inactive';
+ resetMemberInformationForm();await loadMemberInformation();
+}
+function closeMemberProfile(){selectedProfileMember=null;$('memberProfilePanel').classList.add('hidden');$('memberSummaryStats').classList.remove('hidden');$('memberListPanel').classList.remove('hidden');$('memberActions').classList.remove('hidden');}
+function resetMemberInformationForm(){$('memberInformationForm').reset();$('memberInformationForm').dataset.entryId='';$('memberInformationDate').value=ethDateInput(localDateString());$('memberInformationFormHeading').textContent='Add Information';$('saveMemberInformationButton').textContent='Save Information';$('memberInformationFormPanel').classList.add('hidden');}
+async function loadMemberInformation(){
+ if(!selectedProfileMember)return;$('memberProfileMessage').textContent='Loading member information...';
+ const {data,error}=await db.from('member_information_log').select('id,information_date,title,information,created_at,updated_at').eq('member_id',selectedProfileMember.id).order('information_date',{ascending:false}).order('created_at',{ascending:false});
+ if(error){$('memberProfileMessage').textContent='Could not load member information: '+error.message;return;}
+ const host=$('memberInformationEntries');host.replaceChildren();const rows=data||[];
+ if(!rows.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='No additional information has been recorded for this member.';host.appendChild(empty);}
+ rows.forEach(entry=>{const card=document.createElement('article');card.className='information-entry';const head=document.createElement('div');head.className='information-entry-head';const subject=document.createElement('div');const title=document.createElement('h4');title.textContent=entry.title;const date=document.createElement('div');date.className='muted small';date.textContent=displayDate(entry.information_date);subject.append(title,date);const actions=document.createElement('div');actions.className='controls';const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='Edit';edit.onclick=()=>editMemberInformation(entry);const del=document.createElement('button');del.type='button';del.className='danger';del.textContent='Delete';del.onclick=()=>deleteMemberInformation(entry);actions.append(edit,del);head.append(subject,actions);const body=document.createElement('p');body.textContent=entry.information;card.append(head,body);host.appendChild(card);});
+ $('memberProfileMessage').textContent=rows.length+' information entr'+(rows.length===1?'y':'ies')+' recorded.';
+}
+function editMemberInformation(entry){$('memberInformationForm').dataset.entryId=entry.id;$('memberInformationDate').value=ethDateInput(entry.information_date);$('memberInformationTitle').value=entry.title;$('memberInformationText').value=entry.information;$('memberInformationFormHeading').textContent='Edit Information';$('saveMemberInformationButton').textContent='Save Changes';$('memberInformationFormPanel').classList.remove('hidden');$('memberInformationTitle').focus();}
+async function saveMemberInformation(e){
+ e.preventDefault();if(!selectedProfileMember)return;const date=parseEthDate($('memberInformationDate').value),title=$('memberInformationTitle').value.trim(),information=$('memberInformationText').value.trim();if(!date||!title||!information){notify('Please enter a valid date, title and information.','warning');return;}
+ const b=$('saveMemberInformationButton');b.disabled=true;try{const entryId=$('memberInformationForm').dataset.entryId,payload={member_id:selectedProfileMember.id,information_date:date,title,information};const result=entryId?await db.from('member_information_log').update({...payload,updated_at:new Date().toISOString()}).eq('id',entryId).eq('member_id',selectedProfileMember.id):await db.from('member_information_log').insert(payload);if(result.error)throw result.error;resetMemberInformationForm();await loadMemberInformation();notify(entryId?'Member information updated.':'Member information saved.');}catch(error){notify('Could not save member information: '+error.message,'error');}finally{b.disabled=false;}
+}
+async function deleteMemberInformation(entry){if(!await showModal('Delete information','Delete this information entry? This cannot be undone.',[{label:'Cancel',kind:'secondary',value:false},{label:'Delete',kind:'danger',value:true}]))return;const {error}=await db.from('member_information_log').delete().eq('id',entry.id).eq('member_id',selectedProfileMember.id);if(error){notify('Could not delete member information: '+error.message,'error');return;}await loadMemberInformation();notify('Member information deleted.');}
 
 async function addMember(e){
   e.preventDefault();
@@ -1803,7 +1849,8 @@ function auditRecordTypeLabel(value){
     payment_allocations:'Payment allocation',
     committee_reviews:'Committee review',
     collection_approval_history:'Collection approval history',
-    audit_log:'Audit record'
+    audit_log:'Audit record',
+    member_information_log:'Member information log'
   };
   return labels[value]||String(value||'Other record').replaceAll('_',' ').replace(/\\b\\w/g,c=>c.toUpperCase());
 }
@@ -1833,7 +1880,10 @@ function auditPrettyData(data){
     created_at:'Created date',
     updated_at:'Last updated',
     payment_date:'Receipt date',
-    other_note:'Other amount description'
+    other_note:'Other amount description',
+    information_date:'Information date',
+    title:'Title',
+    information:'Information'
   };
   const hiddenKey=k=>k==='id'||k.endsWith('_id')||k==='changed_by';
   const format=(value,key='')=>{
@@ -1936,7 +1986,8 @@ Object.assign(UI_TRANSLATIONS,{
 "Confirm receipt reversal":"ደረሰኝን ለመሰረዝ ያረጋግጡ","Reverse the entire receipt ":"ደረሰኙን ሙሉ በሙሉ ይሰርዙ ","? The original receipt will remain in the register and outstanding balances will be restored.":"? የመጀመሪያው ደረሰኝ በመዝገቡ ውስጥ ይቆያል፤ ያልተከፈሉ ቀሪዎችም እንደገና ይመለሳሉ።","A reversal reason is required.":"ደረሰኙን ለመሰረዝ ምክንያት ማስገባት ያስፈልጋል።","Receipt reversed. Original receipt details have been retained.":"ደረሰኙ ተሰርዟል። የመጀመሪያው ደረሰኝ ዝርዝር ተጠብቋል።",
 "Calculating arrears...":"ውዝፍ ክፍያን በማስላት ላይ..."," member summaries loaded.":" የአባላት ማጠቃለያዎች ተጭነዋል።","Choose a valid Ethiopian month and year range.":"ትክክለኛ የኢትዮጵያ ወርና ዓመት ክልል ይምረጡ።","Report generated successfully.":"ሪፖርቱ በተሳካ ሁኔታ ተዘጋጅቷል።","No data available for the selected criteria.":"ለተመረጡት መስፈርቶች መረጃ የለም።","Could not generate report: ":"ሪፖርቱን ማዘጋጀት አልተቻለም፦ ",
 " new pending committee review(s) created.":" አዲስ በመጠባበቅ ላይ ያሉ የኮሚቴ ግምገማዎች ተፈጥረዋል።","Review check completed. No new reviews were needed; ":"የግምገማ ማረጋገጫ ተጠናቋል። አዲስ ግምገማ አላስፈለገም፤ "," existing review record(s) remain.":" ነባር የግምገማ መዝገቦች አሉ።","Review check completed. No members currently meet the three-consecutive-missed-month requirement.":"የግምገማ ማረጋገጫ ተጠናቋል። በአሁኑ ጊዜ ተከታታይ ሶስት ወራት ያልከፈለ አባል የለም።","Unable to check for committee reviews.":"የኮሚቴ ግምገማን ማረጋገጥ አልተቻለም።"," review record(s) loaded.":" የግምገማ መዝገቦች ተጭነዋል።","Confirm decision":"ውሳኔን ያረጋግጡ","Record this committee decision?":"ይህን የኮሚቴ ውሳኔ ይመዝግቡ?",
-"Loading audit records...":"የለውጥ መዝገቦችን በመጫን ላይ...","Audit records loaded.":"የለውጥ መዝገቦች ተጭነዋል።","No audit records are available.":"ምንም የለውጥ መዝገብ የለም።","Unable to load audit records: ":"የለውጥ መዝገቦችን መጫን አልተቻለም፦ ","Signing in...":"በመግባት ላይ...","Reason for reversing receipt ":"ደረሰኙን ለመሰረዝ ምክንያት "
+"Loading audit records...":"የለውጥ መዝገቦችን በመጫን ላይ...","Audit records loaded.":"የለውጥ መዝገቦች ተጭነዋል።","No audit records are available.":"ምንም የለውጥ መዝገብ የለም።","Unable to load audit records: ":"የለውጥ መዝገቦችን መጫን አልተቻለም፦ ","Signing in...":"በመግባት ላይ...","Reason for reversing receipt ":"ደረሰኙን ለመሰረዝ ምክንያት ",
+"Member Profile":"የአባል መገለጫ","Back to Members":"ወደ አባላት ተመለስ","Member Information Log":"የአባል ተጨማሪ መረጃ መዝገብ","Additional dated information recorded about this member.":"ስለዚህ አባል በቀን የተመዘገበ ተጨማሪ መረጃ።","Add Information":"መረጃ ጨምር","Date (Ethiopian)":"ቀን (ኢትዮጵያዊ)","Title":"ርዕስ","What is this information about?":"ይህ መረጃ ስለ ምንድን ነው?","Information":"መረጃ","Enter the information here...":"መረጃውን እዚህ ያስገቡ...","Save Information":"መረጃውን መዝግብ","No additional information has been recorded for this member.":"ለዚህ አባል ተጨማሪ መረጃ አልተመዘገበም።","View Profile":"መገለጫ ይመልከቱ","Choose information date":"የመረጃ ቀን ይምረጡ","Edit Information":"መረጃ አስተካክል","Delete information":"መረጃ ሰርዝ","Delete this information entry? This cannot be undone.":"ይህን የመረጃ መዝገብ መሰረዝ ይፈልጋሉ? ይህ ተግባር መመለስ አይቻልም።","Please enter a valid date, title and information.":"ትክክለኛ ቀን፣ ርዕስ እና መረጃ ያስገቡ።","Member information updated.":"የአባሉ መረጃ ተስተካክሏል።","Member information saved.":"የአባሉ መረጃ ተመዝግቧል።","Member information deleted.":"የአባሉ መረጃ ተሰርዟል።","Loading member information...":"የአባሉ መረጃ በመጫን ላይ...","information_date":"የመረጃ ቀን","information":"መረጃ","member_information_log":"የአባል ተጨማሪ መረጃ መዝገብ"
 });
 function translateAppText(value){
  if(uiLanguage!=='am')return value;
@@ -2062,6 +2113,10 @@ $('editMemberForm').onsubmit=saveMemberEdit;
 $('addMemberForm').onsubmit=addMember;
 $('refreshButton').onclick=loadMembers;
 $('memberSearch').oninput=renderMembers;
+$('backToMemberListButton').onclick=closeMemberProfile;
+$('addMemberInformationButton').onclick=()=>{resetMemberInformationForm();$('memberInformationFormPanel').classList.remove('hidden');$('memberInformationTitle').focus();};
+$('memberInformationForm').onsubmit=saveMemberInformation;
+$('cancelMemberInformationButton').onclick=resetMemberInformationForm;
 $('loadButton').onclick=loadMonth;
 $('collectionDate').oninput=()=>{
   if(period&&period.status==='draft')$('openPeriodButton').disabled=!parseEthDate($('collectionDate').value);
@@ -2087,6 +2142,7 @@ $('exportPdfButton').onclick=exportReportPdf;
 
 attachEthDatePicker('newMemberJoinDate','newMemberJoinDateCalendar');
 attachEthDatePicker('editMemberJoinDate','editMemberJoinDateCalendar');
+attachEthDatePicker('memberInformationDate','memberInformationDateCalendar');
 attachEthDatePicker('collectionDate','collectionDateCalendar');
 
 

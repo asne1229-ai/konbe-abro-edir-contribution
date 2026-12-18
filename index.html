@@ -1475,8 +1475,8 @@ function downloadCollectionImportTemplate(){
  if(typeof XLSX==='undefined'){notify('The Excel component could not be loaded. Refresh the page and try again.','error');return;}
  const rows=[collectionImportColumns(),...members.map(m=>[m.member_code,m.full_name,'','','','','',''])];
  const ws=XLSX.utils.aoa_to_sheet(rows);
+ for(let r=2;r<=rows.length;r++)ws['H'+r]={t:'n',f:'SUM(C'+r+':F'+r+')',v:0};
  ws['!cols']=[{wch:16},{wch:32},{wch:25},{wch:18},{wch:22},{wch:22},{wch:38},{wch:22}];
- ws['!freeze']={xSplit:0,ySplit:1};
  ws['!autofilter']={ref:'A1:H'+rows.length};
  const wb=XLSX.utils.book_new();
  XLSX.utils.book_append_sheet(wb,ws,'Monthly Collection');

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Konbe Abro Adeg Edir Contribution</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
@@ -483,7 +484,18 @@ tbody tr:hover{background:#f8fbf8}
       <p class="notice">Monthly dues show previous outstanding arrears separately from the selected month's due. Each paying member receives one official receipt when the batch is finalized. Monthly contributions must be full ETB 200 units and are allocated to the oldest unpaid months first. Record assessed penalty, registration and other dues where applicable.</p>
 
       <div class="controls" style="margin:12px 0">
-        <button id="saveBatchDraftButton" class="secondary" disabled>Save draft</button>
+        <div class="controls" style="margin:12px 0;align-items:end">
+        <button type="button" id="downloadCollectionTemplateButton" class="secondary">Download Excel Template</button>
+        <div class="field"><label for="collectionExcelFile">Import Excel collection</label><input id="collectionExcelFile" type="file" accept=".xlsx,.xls" disabled></div>
+        <button type="button" id="previewCollectionImportButton" class="secondary" disabled>Preview Excel</button>
+        <span class="muted small" id="collectionImportStatus">Open the month before importing.</span>
+      </div>
+      <div id="collectionImportPreview" class="card panel hidden" style="margin:12px 0">
+        <div class="top"><div><h3 style="margin:0">Excel Import Preview</h3><p class="muted small" id="collectionImportSummary"></p></div><div class="controls"><button type="button" id="applyCollectionImportButton" class="success-btn" disabled>Apply valid rows</button><button type="button" id="cancelCollectionImportButton" class="secondary">Cancel</button></div></div>
+        <p class="notice small">Applying the file replaces cash amounts for all members in the current on-screen draft with the values in this workbook. Existing assessment entries are retained. Nothing is saved to the database until you select Save draft.</p>
+        <div class="table-wrap"><table style="min-width:950px"><thead><tr><th>Member ID</th><th>Member Name</th><th>Monthly</th><th>Penalty</th><th>Registration</th><th>Other</th><th>Total</th><th>Validation</th></tr></thead><tbody id="collectionImportPreviewRows"></tbody></table></div>
+      </div>
+      <button id="saveBatchDraftButton" class="secondary" disabled>Save draft</button>
         <span id="batchDraftStatus" class="muted small">Save your entries before finalizing.</span>
       </div>
 
@@ -1252,6 +1264,11 @@ async function loadMonth(){
     $('openPeriodButton').disabled=period.status!=='draft'||!parseEthDate($('collectionDate').value);
     $('closePeriodButton').disabled=!transactionOpen;
     $('reopenPeriodButton').disabled=period.status!=='closed';
+    $('collectionExcelFile').disabled=!transactionOpen;
+    $('previewCollectionImportButton').disabled=!transactionOpen;
+    $('downloadCollectionTemplateButton').disabled=!membersLoaded;
+    $('collectionImportStatus').textContent=transactionOpen?'Download the template or preview an Excel file for this open month.':'Open the month before importing.';
+    cancelCollectionImport();
     await loadReceiptLimits();
     renderCollection();
     $('editor').classList.remove('hidden');
@@ -1324,6 +1341,8 @@ function memberEligibleForPeriod(member){
 function updateBatchControls(){
   const canEdit=periodCanAcceptTransactions();
   $('saveBatchDraftButton').disabled=!canEdit||!batchDirty;
+  $('collectionExcelFile').disabled=!canEdit;
+  $('previewCollectionImportButton').disabled=!canEdit;
   $('closePeriodButton').disabled=!canEdit||batchDirty;
   $('batchDraftStatus').textContent=batchDirty
     ?'Unsaved changes — save the draft before finalizing.'
@@ -1440,6 +1459,134 @@ function batchEntriesFromScreen(){
     };
   });
 }
+
+
+let pendingCollectionImport=null;
+function collectionImportAmount(value){
+ if(value===null||value===undefined||String(value).trim()==='')return 0;
+ const n=Number(String(value).replace(/,/g,'').trim());
+ return Number.isFinite(n)&&n>=0?n:NaN;
+}
+function collectionImportColumns(){
+ return ['Member ID','Member Name','Monthly Contribution (ETB)','Penalty (ETB)','Registration (ETB)','Other Payment (ETB)','Other Payment Description','Total Received (ETB)'];
+}
+function downloadCollectionImportTemplate(){
+ if(!membersLoaded||!members.length){notify('Load the member register before downloading the template.','warning');return;}
+ if(typeof XLSX==='undefined'){notify('The Excel component could not be loaded. Refresh the page and try again.','error');return;}
+ const rows=[collectionImportColumns(),...members.map(m=>[m.member_code,m.full_name,'','','','','',''])];
+ const ws=XLSX.utils.aoa_to_sheet(rows);
+ ws['!cols']=[{wch:16},{wch:32},{wch:25},{wch:18},{wch:22},{wch:22},{wch:38},{wch:22}];
+ ws['!freeze']={xSplit:0,ySplit:1};
+ ws['!autofilter']={ref:'A1:H'+rows.length};
+ const wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,ws,'Monthly Collection');
+ const guide=XLSX.utils.aoa_to_sheet([
+  ['KONBE ABRO ADEG EDIR – MONTHLY COLLECTION IMPORT'],
+  ['Use one row per member. Member IDs and names are pre-filled from the current member register.'],
+  ['Enter only amounts actually received in the relevant payment columns. Leave non-payment cells blank.'],
+  ['Monthly contribution must be in full ETB 200 units.'],
+  ['Enter a description whenever Other Payment is greater than zero.'],
+  ['Total Received is calculated by the application during validation; do not edit the total column.'],
+  ['Importing applies the file to the open month draft. It does not issue receipts. Save draft, then finalize using the normal workflow.'],
+  ['The file replaces existing cash-entry amounts in the current draft when applied; assessment amounts are retained.']
+ ]);
+ guide['!cols']=[{wch:120}];
+ XLSX.utils.book_append_sheet(wb,guide,'Instructions');
+ XLSX.writeFile(wb,'Konbe_Edir_Monthly_Collection_Template.xlsx');
+}
+function renderCollectionImportPreview(parsed){
+ const body=$('collectionImportPreviewRows');body.replaceChildren();
+ let valid=0,invalid=0,total=0;
+ parsed.forEach(item=>{
+  if(item.errors.length)invalid++;else{valid++;total+=item.total;}
+  const tr=document.createElement('tr');
+  [item.memberCode,item.memberName,money(item.monthly),money(item.penalty),money(item.registration),money(item.other),money(item.total),item.errors.length?item.errors.join('; '):'Valid'].forEach((v,i)=>{
+   const td=document.createElement('td');td.textContent=v;
+   if(i===7)td.className=item.errors.length?'error':'success';
+   tr.appendChild(td);
+  });
+  body.appendChild(tr);
+ });
+ $('collectionImportSummary').textContent=valid+' valid member row(s), '+invalid+' row(s) with errors. Valid cash total: '+money(total)+'.';
+ $('applyCollectionImportButton').disabled=valid===0||!periodCanAcceptTransactions();
+ $('collectionImportPreview').classList.remove('hidden');
+}
+async function previewCollectionImport(){
+ const file=$('collectionExcelFile').files?.[0];
+ if(!file){notify('Choose an Excel file first.','warning');return;}
+ if(typeof XLSX==='undefined'){notify('The Excel component could not be loaded. Refresh the page and try again.','error');return;}
+ try{
+  const bytes=await file.arrayBuffer(),wb=XLSX.read(bytes,{type:'array',cellDates:false});
+  const sheet=wb.Sheets['Monthly Collection']||wb.Sheets[wb.SheetNames[0]];
+  if(!sheet)throw new Error('The workbook does not contain a worksheet.');
+  const raw=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:false});
+  const required=collectionImportColumns();
+  if(!raw.length)throw new Error('The worksheet has no payment rows.');
+  const headers=Object.keys(raw[0]);
+  const missing=required.slice(0,7).filter(h=>!headers.includes(h));
+  if(missing.length)throw new Error('Missing required columns: '+missing.join(', ')+'. Please download the latest template from the application.');
+  const seen=new Set(),parsed=[];
+  raw.forEach((r,index)=>{
+   const memberCode=String(r['Member ID']||'').trim().toUpperCase();
+   if(!memberCode)return;
+   const member=members.find(m=>m.member_code.toUpperCase()===memberCode);
+   const memberName=String(r['Member Name']||'').trim();
+   const monthly=collectionImportAmount(r['Monthly Contribution (ETB)']);
+   const penalty=collectionImportAmount(r['Penalty (ETB)']);
+   const registration=collectionImportAmount(r['Registration (ETB)']);
+   const other=collectionImportAmount(r['Other Payment (ETB)']);
+   const description=String(r['Other Payment Description']||'').trim();
+   const values=[monthly,penalty,registration,other],errors=[];
+   if(seen.has(memberCode))errors.push('Duplicate member ID in file');
+   seen.add(memberCode);
+   if(!member)errors.push('Member ID not found');
+   else{
+    if(member.status!=='active')errors.push('Member is not active');
+    if(!memberEligibleForPeriod(member))errors.push('Member is not eligible for this month');
+    if(memberName&&memberName!==member.full_name)errors.push('Member name does not match register');
+    const row=[...$('collectionRows').querySelectorAll('tr')].find(x=>x.dataset.id===member.id);
+    if(!row)errors.push('Member is not available in this collection batch');
+   }
+   if(values.some(Number.isNaN))errors.push('Invalid or negative amount');
+   if(!Number.isNaN(monthly)&&monthly%200!==0)errors.push('Monthly amount must be in ETB 200 units');
+   if(other>0&&!description)errors.push('Other payment description is required');
+   if(member){
+    const limits=receiptLimits.get(member.id)||{monthly:0,penalty:0,registration:0,other:0};
+    if(!Number.isNaN(monthly)&&monthly>num(limits.monthly))errors.push('Monthly amount exceeds available monthly due');
+    if(!Number.isNaN(penalty)&&penalty>num(limits.penalty))errors.push('Penalty exceeds available penalty due');
+    if(!Number.isNaN(registration)&&registration>num(limits.registration))errors.push('Registration exceeds available registration due');
+    if(!Number.isNaN(other)&&other>num(limits.other))errors.push('Other payment exceeds available other due');
+   }
+   parsed.push({memberId:member?.id||null,memberCode,memberName:member?.full_name||memberName,monthly,penalty,registration,other,description,total:values.some(Number.isNaN)?0:values.reduce((a,b)=>a+b,0),errors});
+  });
+  if(!parsed.length)throw new Error('No member payment rows were found. Check that Member ID values are filled in.');
+  pendingCollectionImport=parsed;
+  renderCollectionImportPreview(parsed);
+ }catch(error){pendingCollectionImport=null;$('collectionImportPreview').classList.add('hidden');notify('Could not read Excel file: '+(error.message||error),'error');}
+}
+function applyCollectionImport(){
+ if(!pendingCollectionImport||!periodCanAcceptTransactions())return;
+ const invalid=pendingCollectionImport.filter(x=>x.errors.length);
+ const prompt=invalid.length
+  ?'There are '+invalid.length+' invalid row(s). Apply only the valid rows? Cash amounts for all members will be replaced; invalid and blank rows will be set to zero.'
+  :'Apply this workbook to the current draft? Existing cash amounts for all members will be replaced by the workbook values.';
+ if(!confirm(prompt))return;
+ const map=new Map(pendingCollectionImport.filter(x=>!x.errors.length).map(x=>[x.memberId,x]));
+ document.querySelectorAll('#collectionRows tr').forEach(tr=>{
+  const item=map.get(tr.dataset.id);
+  const set=(selector,value)=>{const input=tr.querySelector(selector);if(input){input.value=String(value||0);input.dispatchEvent(new Event('input',{bubbles:true}));}};
+  set('.cash-monthly',item?.monthly||0);
+  set('.cash-penalty',item?.penalty||0);
+  set('.cash-registration',item?.registration||0);
+  set('.cash-other',item?.other||0);
+  const note=tr.querySelector('.cash-note');if(note){note.value=item?.description||'';note.dispatchEvent(new Event('input',{bubbles:true}));}
+ });
+ batchDirty=true;updateBatchControls();updateCollectionStats();
+ $('collectionImportPreview').classList.add('hidden');
+ $('collectionImportStatus').textContent='Applied '+map.size+' valid member row(s) to the draft screen. Select Save draft to store them.';
+ pendingCollectionImport=null;$('collectionExcelFile').value='';
+}
+function cancelCollectionImport(){pendingCollectionImport=null;$('collectionImportPreview').classList.add('hidden');}
 
 async function saveBatchDraft(){
   if(!periodCanAcceptTransactions())return false;
@@ -2335,6 +2482,10 @@ $('collectionDate').oninput=()=>{
 $('openPeriodButton').onclick=openPeriod;
 $('closePeriodButton').onclick=finalizeBatch;
 $('saveBatchDraftButton').onclick=saveBatchDraft;
+$('downloadCollectionTemplateButton').onclick=downloadCollectionImportTemplate;
+$('previewCollectionImportButton').onclick=previewCollectionImport;
+$('applyCollectionImportButton').onclick=applyCollectionImport;
+$('cancelCollectionImportButton').onclick=cancelCollectionImport;
 $('collectionRows').addEventListener('input',()=>{batchDirty=true;updateBatchControls();});
 $('reopenPeriodButton').onclick=reopenPeriod;
 $('refreshPaymentsButton').onclick=loadPayments;

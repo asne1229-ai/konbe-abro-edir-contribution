@@ -654,7 +654,7 @@ const msg=(id,s,c='')=>{
     notify(s,c);
     return;
   }
-  $(id).textContent=s;
+  $(id).textContent=translateAppText(s);
   $(id).className=c;
 },
 money=n=>'ETB '+Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2}),
@@ -756,12 +756,12 @@ function attachEthDatePicker(inputId,buttonId){
 
 function showModal(title,text,buttons=[{label:'OK',kind:'primary'}]){
   return new Promise(resolve=>{
-    $('modalTitle').textContent=title;
-    $('modalText').textContent=text;
+    $('modalTitle').textContent=translateAppText(title);
+    $('modalText').textContent=translateAppText(text);
     $('modalActions').replaceChildren();
     buttons.forEach((x,i)=>{
       let b=document.createElement('button');
-      b.textContent=x.label;
+      b.textContent=translateAppText(x.label);
       b.className=x.kind==='secondary'?'secondary':x.kind==='danger'?'danger':'';
       b.onclick=()=>{
         $('modalBackdrop').classList.add('hidden');
@@ -1431,7 +1431,7 @@ ${months.length?months.join('\n'):'No active monthly allocations.'}`);
 }
 
 async function reversePayment(p,b){
-  let reason=prompt('Reason for reversing receipt '+p.receipt_number+':');
+  let reason=prompt(translateAppText('Reason for reversing receipt ')+p.receipt_number+':');
   if(reason===null)return;
   if(!reason.trim()){
     await notify('A reversal reason is required.','warning');
@@ -1915,6 +1915,40 @@ const UI_TRANSLATIONS={
 "Review recorded changes to important Edir records. Audit entries are read-only.":"በእድሩ መዝገቦች ላይ የተደረጉ ለውጦችን ይመልከቱ። የለውጥ መዝገቡ ሊቀየር አይችልም።","Record type":"የመዝገብ አይነት","All record types":"ሁሉም የመዝገብ አይነቶች","All actions":"ሁሉም ተግባሮች","Create":"መፍጠር","Update":"ማዘመን","Delete":"መሰረዝ","Search":"ፈልግ","Date and time":"ቀን እና ሰዓት","Changed by":"ለውጡን ያደረገ","Previous / new values":"የቀድሞ / አዲስ መረጃ","View changes":"ለውጦችን ይመልከቱ","Previous values:":"የቀድሞ መረጃ፦","New values:":"አዲስ መረጃ፦","No previous record":"የቀድሞ መዝገብ የለም",
 "Select decision":"ውሳኔ ይምረጡ","Continue monitoring":"ክትትል ይቀጥል","Contact member":"አባሉን ያነጋግሩ","Payment arrangement":"የክፍያ ስምምነት","Other committee decision":"ሌላ የኮሚቴ ውሳኔ","Remarks":"ማብራሪያ"
 };
+
+// Application messages and confirmations are translated at the point of display,
+// so dynamically generated alerts follow the selected language too.
+Object.assign(UI_TRANSLATIONS,{
+"OK":"እሺ","Error":"ስህተት","Please note":"ማስታወሻ","Information":"መረጃ","Completed":"ተጠናቋል","Reason for reversing receipt":"ደረሰኙን ለመሰረዝ ምክንያት",
+"Loading members...":"የአባላት መረጃ በመጫን ላይ...","Could not load members: ":"አባላትን መጫን አልተቻለም፦ "," member records loaded.":" የአባላት መዝገቦች ተጭነዋል።",
+"Enter a valid name and joining date.":"ትክክለኛ ስምና የተቀላቀሉበትን ቀን ያስገቡ።","Enter a valid member name and joining date.":"ትክክለኛ የአባል ስምና የተቀላቀሉበትን ቀን ያስገቡ።",
+"Confirm deactivation":"አባሉን ለማቦዘን ያረጋግጡ","Deactivate ":"አቦዝን ","? Existing obligations and payment history will be retained.":"? ያሉ ግዴታዎችና የክፍያ ታሪክ ይጠበቃሉ።",
+"Enter a valid year.":"ትክክለኛ ዓመት ያስገቡ።","Monthly batch is open. Enter assessments and cash received, then save the draft. Obligations and receipts are created only when finalized.":"ወርሃዊ ሂደቱ ተከፍቷል። ግምቶችንና የተቀበለ ገንዘብን ያስገቡና ጊዜያዊ መዝገቡን ያስቀምጡ። ግዴታዎችና ደረሰኞች የሚፈጠሩት ሂደቱ ሲጠናቀቅ ብቻ ነው።",
+"This month is temporarily frozen while an earlier month is being corrected.":"ያለፈው ወር እርማት ላይ ስለሆነ ይህ ወር ለጊዜው ታግዷል።","Month finalized. Official receipts are available in the Payment Register. Reopen only if no later month has been closed.":"ወሩ ተጠናቋል። ይፋዊ ደረሰኞችን በክፍያ መዝገብ ውስጥ ያገኛሉ። ከዚያ በኋላ ያለ ወር ካልተዘጋ ብቻ እንደገና ይክፈቱ።","Draft period. Set the collection date and open it to prepare the batch.":"ጊዜያዊ የወር መዝገብ ነው። የመዋጮ ቀኑን ያስገቡና ሂደቱን ለማዘጋጀት ይክፈቱ።",
+"Could not load month: ":"ወሩን መጫን አልተቻለም፦ ","Could not save draft: ":"ጊዜያዊ መዝገቡን ማስቀመጥ አልተቻለም፦ ",
+"Open monthly collection":"ወርሃዊ መዋጮን ክፈት"," with collection date ":" በመዋጮ ቀን ","? This date will be fixed for the entire batch. You can save draft entries; obligations and official receipts will be created only when the batch is finalized.":"? ይህ ቀን ለጠቅላላው ወርሃዊ ሂደት ቋሚ ይሆናል። ጊዜያዊ ግቤቶችን ማስቀመጥ ይችላሉ፤ ግዴታዎችና ይፋዊ ደረሰኞች የሚፈጠሩት ሂደቱ ሲጠናቀቅ ብቻ ነው።",
+"Cancel":"ሰርዝ","Open month":"ወሩን ክፈት","Could not open month: ":"ወሩን መክፈት አልተቻለም፦ ","Monthly batch opened. No obligations or official receipts have been created yet.":"ወርሃዊ ሂደቱ ተከፍቷል። እስካሁን ምንም ግዴታ ወይም ይፋዊ ደረሰኝ አልተፈጠረም።",
+"Save the draft before finalizing the month.":"ወሩን ከማጠናቀቅዎ በፊት ጊዜያዊ መዝገቡን ያስቀምጡ።","Finalize monthly collection":"ወርሃዊ መዋጮን አጠናቅቅ","Applicable members: ":"ተገቢነት ያላቸው አባላት፦ ","Official receipts to create: ":"የሚፈጠሩ ይፋዊ ደረሰኞች፦ ","Cash to record: ":"የሚመዘገብ ገንዘብ፦ ",
+"This will create the monthly obligations, issue official receipts for cash entries, allocate monthly contributions oldest-first, and close the month. This action is atomic.":"ይህ የወሩን ግዴታዎች ይፈጥራል፣ ለገንዘብ ግቤቶች ይፋዊ ደረሰኞችን ይሰጣል፣ ወርሃዊ መዋጮዎችን ከአሮጌው ዕዳ ጀምሮ ይመድባል፣ እና ወሩን ይዘጋል። ሂደቱ በአንድ ጊዜ ይፈጸማል።",
+"Finalize month":"ወሩን አጠናቅቅ","Could not finalize monthly collection: ":"ወርሃዊ መዋጮን ማጠናቀቅ አልተቻለም፦ ","Month finalized. ":"ወሩ ተጠናቋል። "," official receipt(s) created. Cash received: ":" ይፋዊ ደረሰኞች ተፈጥረዋል። የተቀበለ ገንዘብ፦ ",
+"Reopen collection month":"የመዋጮ ወሩን እንደገና ክፈት"," for correction? If a later month is currently open, it will be temporarily frozen. If a later month is already closed, reopening will be rejected.":" ለማስተካከል እንደገና ይክፈቱ? ከዚያ በኋላ ያለ ወር ክፍት ከሆነ ለጊዜው ይታገዳል። ከዚያ በኋላ ያለ ወር ከተዘጋ ግን እንደገና መክፈት አይፈቀድም።","Reopen month":"ወሩን እንደገና ክፈት","Could not reopen month: ":"ወሩን እንደገና መክፈት አልተቻለም፦ ","Month reopened. Any later open month is frozen until this correction is closed.":"ወሩ እንደገና ተከፍቷል። ይህ እርማት እስኪዘጋ ድረስ ከዚያ በኋላ ያለ ክፍት ወር ይታገዳል።",
+"Loading receipts...":"ደረሰኞችን በመጫን ላይ..."," receipt(s) loaded.":" ደረሰኞች ተጭነዋል።","Could not load collection months: ":"የመዋጮ ወራትን መጫን አልተቻለም፦ ","Receipt details":"የደረሰኝ ዝርዝር","Receipt:":"ደረሰኝ፦","Member:":"አባል፦","Receipt date:":"የደረሰኝ ቀን፦","Collection month:":"የመዋጮ ወር፦","Total:":"ጠቅላላ፦","Monthly contribution:":"ወርሃዊ መዋጮ፦","Penalty:":"ቅጣት፦","Registration:":"ምዝገባ፦","Other:":"ሌላ፦","Monthly months settled:":"የተከፈሉ ወራት፦","No active monthly allocations.":"ምንም ወርሃዊ ክፍያ አልተመደበም።",
+"Confirm receipt reversal":"ደረሰኝን ለመሰረዝ ያረጋግጡ","Reverse the entire receipt ":"ደረሰኙን ሙሉ በሙሉ ይሰርዙ ","? The original receipt will remain in the register and outstanding balances will be restored.":"? የመጀመሪያው ደረሰኝ በመዝገቡ ውስጥ ይቆያል፤ ያልተከፈሉ ቀሪዎችም እንደገና ይመለሳሉ።","A reversal reason is required.":"ደረሰኙን ለመሰረዝ ምክንያት ማስገባት ያስፈልጋል።","Receipt reversed. Original receipt details have been retained.":"ደረሰኙ ተሰርዟል። የመጀመሪያው ደረሰኝ ዝርዝር ተጠብቋል።",
+"Calculating arrears...":"ውዝፍ ክፍያን በማስላት ላይ..."," member summaries loaded.":" የአባላት ማጠቃለያዎች ተጭነዋል።","Choose a valid Ethiopian month and year range.":"ትክክለኛ የኢትዮጵያ ወርና ዓመት ክልል ይምረጡ።","Report generated successfully.":"ሪፖርቱ በተሳካ ሁኔታ ተዘጋጅቷል።","No data available for the selected criteria.":"ለተመረጡት መስፈርቶች መረጃ የለም።","Could not generate report: ":"ሪፖርቱን ማዘጋጀት አልተቻለም፦ ",
+" new pending committee review(s) created.":" አዲስ በመጠባበቅ ላይ ያሉ የኮሚቴ ግምገማዎች ተፈጥረዋል።","Review check completed. No new reviews were needed; ":"የግምገማ ማረጋገጫ ተጠናቋል። አዲስ ግምገማ አላስፈለገም፤ "," existing review record(s) remain.":" ነባር የግምገማ መዝገቦች አሉ።","Review check completed. No members currently meet the three-consecutive-missed-month requirement.":"የግምገማ ማረጋገጫ ተጠናቋል። በአሁኑ ጊዜ ተከታታይ ሶስት ወራት ያልከፈለ አባል የለም።","Unable to check for committee reviews.":"የኮሚቴ ግምገማን ማረጋገጥ አልተቻለም።"," review record(s) loaded.":" የግምገማ መዝገቦች ተጭነዋል።","Confirm decision":"ውሳኔን ያረጋግጡ","Record this committee decision?":"ይህን የኮሚቴ ውሳኔ ይመዝግቡ?",
+"Loading audit records...":"የለውጥ መዝገቦችን በመጫን ላይ...","Audit records loaded.":"የለውጥ መዝገቦች ተጭነዋል።","No audit records are available.":"ምንም የለውጥ መዝገብ የለም።","Unable to load audit records: ":"የለውጥ መዝገቦችን መጫን አልተቻለም፦ ","Signing in...":"በመግባት ላይ...","Reason for reversing receipt ":"ደረሰኙን ለመሰረዝ ምክንያት "
+});
+function translateAppText(value){
+ if(uiLanguage!=='am')return value;
+ const direct=UI_TRANSLATIONS[value];
+ if(direct)return direct;
+ // Translate dynamic messages by replacing known English fragments, longest first.
+ let out=value;
+ const entries=Object.entries(UI_TRANSLATIONS).filter(([en,am])=>en.length>0&&en!==am).sort((a,b)=>b[0].length-a[0].length);
+ for(const [en,am] of entries) if(out.includes(en)) out=out.split(en).join(am);
+ return out;
+}
+
 const UI_REVERSE_TRANSLATIONS=Object.fromEntries(Object.entries(UI_TRANSLATIONS).map(([en,am])=>[am,en]));
 let uiLanguage=localStorage.getItem('edir-ui-language')==='am'?'am':'en';
 function translateUiValue(value){

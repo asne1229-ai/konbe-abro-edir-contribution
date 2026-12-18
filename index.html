@@ -370,7 +370,7 @@ tbody tr:hover{background:#f8fbf8}
     <div id="memberProfilePanel" class="card panel hidden member-profile-panel">
       <section class="member-profile-banner">
         <div class="profile-banner-toolbar"><div><span class="profile-eyebrow">KONBE ABRO ADEG EDIR · MEMBER REGISTER</span><h3 id="memberProfileHeading">Member Profile</h3></div><button type="button" id="backToMemberListButton" class="profile-back-button">← Back to Members</button></div>
-        <div class="profile-identity"><div class="profile-avatar" aria-hidden="true">KA</div><div class="profile-identity-main"><h2 id="profileMemberName">—</h2><div class="profile-identity-meta"><span id="profileMemberCode">—</span><span class="profile-meta-separator">•</span><span id="profileMemberGender">—</span><span class="profile-meta-separator">•</span><span id="profileMemberPhone">—</span></div></div><span id="profileMembershipStatus" class="membership-status">Active</span></div>
+        <div class="profile-identity"><div class="profile-avatar" id="profileMemberInitials" aria-hidden="true">—</div><div class="profile-identity-main"><h2 id="profileMemberName">—</h2><div class="profile-identity-meta"><span id="profileMemberCode">—</span><span class="profile-meta-separator">•</span><span id="profileMemberGender">—</span><span class="profile-meta-separator">•</span><span id="profileMemberPhone">—</span></div></div><span id="profileMembershipStatus" class="membership-status">Active</span></div>
         <div class="profile-membership-band"><div class="profile-duration-block"><span>TIME IN THE EDIR</span><strong id="profileMembershipDuration">Not available</strong></div><div class="profile-date-block"><span>Joined on</span><strong id="profileMemberJoined">Not recorded</strong></div><div class="profile-date-block"><span>Left on</span><strong id="profileMemberExit">Not exited</strong></div></div>
         <div class="profile-navigation"><button type="button" id="previousMemberProfileButton" class="profile-nav-button">← <span>Previous member</span></button><span id="profilePosition" class="profile-position">Member 1 of 104</span><button type="button" id="nextMemberProfileButton" class="profile-nav-button"><span>Next member</span> →</button></div>
       </section>
@@ -965,9 +965,10 @@ function renderMembers(){
 
 
 let selectedProfileMember=null;
+function memberNameInitials(fullName){const parts=String(fullName||'').trim().split(/\s+/u).filter(Boolean);return parts.length>=2?Array.from(parts[0])[0]+Array.from(parts[1])[0]:(parts[0]?Array.from(parts[0])[0]:'—');}
 async function openMemberProfile(m){
  selectedProfileMember=m;$('addMemberPanel').classList.add('hidden');$('editMemberPanel').classList.add('hidden');$('memberSummaryStats').classList.add('hidden');$('memberListPanel').classList.add('hidden');$('memberProfilePanel').classList.remove('hidden');$('memberActions').classList.add('hidden');
- $('memberProfileHeading').textContent='Member Profile';$('profileMemberCode').textContent=m.member_code||'—';$('profileMemberName').textContent=m.full_name||'—';$('profileMemberGender').textContent=m.gender||'—';$('profileMemberPhone').textContent=m.phone_number||'—';
+ $('memberProfileHeading').textContent='Member Profile';$('profileMemberInitials').textContent=memberNameInitials(m.full_name);$('profileMemberCode').textContent=m.member_code||'—';$('profileMemberName').textContent=m.full_name||'—';$('profileMemberGender').textContent=m.gender||'—';$('profileMemberPhone').textContent=m.phone_number||'—';
  const isActive=m.status==='active',exitDate=m.deactivated_at?addisDateString(m.deactivated_at):null,endDate=isActive?addisDateString():exitDate;
  $('profileMembershipStatus').textContent=isActive?'Active':'Exited';$('profileMembershipStatus').classList.toggle('exited',!isActive);
  $('profileMemberJoined').textContent=translateAppText(m.joined_on?displayDate(m.joined_on):'Not recorded');

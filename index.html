@@ -104,6 +104,7 @@ input[type=number]{width:105px}
 .group-dues-cell,.group-assess-cell,.group-cash-cell{border-left:1px solid #cbd5e1;border-right:1px solid #cbd5e1}
 .group-dues-head,.group-assess-head,.group-cash-head{font-weight:700;text-align:center;border-left:2px solid #b8c5d3;border-right:2px solid #b8c5d3}
 .group-cash-cell input{border:1px solid #168044;background:#fff}
+.cash-row-total{font-weight:800;color:#1e6849;background:#e1f3e8!important;white-space:nowrap}
 .group-assess-cell input{border:1px solid #c58b24;background:#fff}
 .group-dues-cell{font-weight:700}
 .monthly-group-note{font-size:12px;color:#526174;margin:5px 0 10px}
@@ -512,7 +513,7 @@ tbody tr:hover{background:#f8fbf8}
               <th colspan="4"></th>
               <th colspan="6" class="group-dues-head">DUES</th>
               <th colspan="3" class="group-assess-head">ASSESSMENT</th>
-              <th colspan="5" class="group-cash-head">CASH RECEIVED</th>
+              <th colspan="6" class="group-cash-head">CASH RECEIVED</th>
             </tr>
             <tr>
               <th>No.</th>
@@ -533,6 +534,7 @@ tbody tr:hover{background:#f8fbf8}
               <th>Cash registration</th>
               <th>Cash other</th>
               <th>Other cash description</th>
+              <th>Total cash received</th>
             </tr>
           </thead>
           <tbody id="collectionRows"></tbody>
@@ -1349,12 +1351,21 @@ function updateBatchControls(){
     :canEdit?'Draft saved. Finalization creates obligations and official receipts.':'';
 }
 
+function updateCollectionRowTotals(){
+  document.querySelectorAll('#collectionRows tr').forEach(tr=>{
+    const total=num(tr.querySelector('.cash-monthly')?.value)+num(tr.querySelector('.cash-penalty')?.value)+num(tr.querySelector('.cash-registration')?.value)+num(tr.querySelector('.cash-other')?.value);
+    const cell=tr.querySelector('.cash-row-total');
+    if(cell)cell.textContent=money(total);
+  });
+}
+
 function updateCollectionStats(){
   const applicable=members.filter(memberEligibleForPeriod),
   obligation=applicable.length*200,
   isOpen=periodCanAcceptTransactions(),
-  draftMonthly=records.reduce((sum,r)=>sum+num(r.cash_monthly_amount),0),
-  draftTotal=records.reduce((sum,r)=>sum+num(r.cash_monthly_amount)+num(r.cash_penalty_amount)+num(r.cash_registration_amount)+num(r.cash_other_amount),0),
+  screenRows=[...$('collectionRows').querySelectorAll('tr')],
+  draftMonthly=screenRows.length?screenRows.reduce((sum,tr)=>sum+num(tr.querySelector('.cash-monthly')?.value),0):records.reduce((sum,r)=>sum+num(r.cash_monthly_amount),0),
+  draftTotal=screenRows.length?screenRows.reduce((sum,tr)=>sum+num(tr.querySelector('.cash-monthly')?.value)+num(tr.querySelector('.cash-penalty')?.value)+num(tr.querySelector('.cash-registration')?.value)+num(tr.querySelector('.cash-other')?.value),0):records.reduce((sum,r)=>sum+num(r.cash_monthly_amount)+num(r.cash_penalty_amount)+num(r.cash_registration_amount)+num(r.cash_other_amount),0),
   paid=periodPayments.filter(p=>p.status==='recorded').reduce((sum,p)=>sum+num(p.monthly_contribution_amount),0),
   cash=periodPayments.filter(p=>p.status==='recorded').reduce((sum,p)=>sum+num(p.amount_received),0);
   $('applicableCount').textContent=applicable.length;
@@ -1410,8 +1421,9 @@ function renderCollection(){
     td=document.createElement('td');
     td.className='group-cash-cell';
     let monthlyInput=makeInput('cash-monthly',rec.cash_monthly_amount||0,'number','200');
-    monthlyInput.disabled=!periodCanAcceptTransactions()||!eligible;
-    monthlyInput.title='Excess monthly cash is recorded as unapplied credit.';
+    monthlyInput.disabled=!periodCanAcceptTransactions()||!eligible||lim.monthly<=0;
+    monthlyInput.max=String(lim.monthly);
+    monthlyInput.title=lim.monthly<=0?'No outstanding monthly contribution is available.':'Cannot exceed total outstanding monthly contribution.';
     td.appendChild(monthlyInput);
     tr.appendChild(td);
 
@@ -1435,9 +1447,16 @@ function renderCollection(){
     td.appendChild(makeInput('cash-note',rec.cash_other_note||rec.other_note||'','text','','Description if other amount is entered'));
     tr.appendChild(td);
 
+    td=document.createElement('td');
+    td.className='group-cash-cell cash-row-total';
+    td.textContent=money(num(rec.cash_monthly_amount)+num(rec.cash_penalty_amount)+num(rec.cash_registration_amount)+num(rec.cash_other_amount));
+    td.title='Total cash received from all payment categories for this member.';
+    tr.appendChild(td);
+
     if(!periodCanAcceptTransactions()||!eligible)tr.querySelectorAll('input').forEach(x=>x.disabled=true);
     tb.appendChild(tr);
   });
+  updateCollectionRowTotals();
   updateCollectionStats();
   updateBatchControls();
 }
@@ -1549,9 +1568,22 @@ async function previewCollectionImport(){
    }
    if(values.some(Number.isNaN))errors.push('Invalid or negative amount');
    if(!Number.isNaN(monthly)&&monthly%200!==0)errors.push('Monthly amount must be in ETB 200 units');
-   if(other>0&&!description)errors.push('Other payment description is required');
    if(member){
+    const row=[...$('collectionRows').querySelectorAll('tr')].find(x=>x.dataset.id===member.id);
+    const saved=getRecord(member.id),lim=receiptLimits.get(member.id)||{monthly:0,penalty:0,registration:0,other:0};
+    if(!Number.isNaN(monthly)&&monthly>num(lim.monthly))errors.push('Monthly amount exceeds available monthly due');
+    const assessPenalty=num(row?.querySelector('.assess-penalty')?.value),
+      assessRegistration=num(row?.querySelector('.assess-registration')?.value),
+      assessOther=num(row?.querySelector('.assess-other')?.value),
+      priorPenalty=Math.max(0,num(lim.penalty)-num(saved.penalty_amount)),
+      priorRegistration=Math.max(0,num(lim.registration)-num(saved.registration_amount)),
+      priorOther=Math.max(0,num(lim.other)-num(saved.other_amount));
+    const allowed=(prior,assessed,cash)=>cash<=0||(prior===0&&assessed===0)||cash<=prior+assessed;
+    if(!Number.isNaN(penalty)&&!allowed(priorPenalty,assessPenalty,penalty))errors.push('Penalty exceeds previous unpaid plus current assessment');
+    if(!Number.isNaN(registration)&&!allowed(priorRegistration,assessRegistration,registration))errors.push('Registration exceeds previous unpaid plus current assessment');
+    if(!Number.isNaN(other)&&!allowed(priorOther,assessOther,other))errors.push('Other payment exceeds previous unpaid plus current assessment');
    }
+   if(other>0&&!description)errors.push('Other payment description is required');
    parsed.push({memberId:member?.id||null,memberCode,memberName:member?.full_name||memberName,monthly,penalty,registration,other,description,total:values.some(Number.isNaN)?0:values.reduce((a,b)=>a+b,0),errors});
   });
   if(!parsed.length)throw new Error('No member payment rows were found. Check that Member ID values are filled in.');
@@ -1595,6 +1627,20 @@ async function saveBatchDraft(){
     const v=rowValues(tr);
     if(v.monthly%200!==0){
       await notify('Monthly contribution must be in full ETB 200 units.','warning');
+      return false;
+    }
+    const lim=receiptLimits.get(tr.dataset.id)||{monthly:0,penalty:0,registration:0,other:0};
+    if(v.monthly>num(lim.monthly)){
+      await notify('Monthly contribution exceeds available monthly due.','warning');
+      return false;
+    }
+    const saved=getRecord(tr.dataset.id);
+    const priorPenalty=Math.max(0,num(lim.penalty)-num(saved.penalty_amount));
+    const priorRegistration=Math.max(0,num(lim.registration)-num(saved.registration_amount));
+    const priorOther=Math.max(0,num(lim.other)-num(saved.other_amount));
+    const categoryAllowed=(prior,assessed,cash)=>cash<=0||(prior===0&&assessed===0)||cash<=prior+assessed;
+    if(!categoryAllowed(priorPenalty,v.penalty,v.cashPenalty)||!categoryAllowed(priorRegistration,v.registration,v.cashRegistration)||!categoryAllowed(priorOther,v.other,v.cashOther)){
+      await notify('Penalty, registration or other cash exceeds previous unpaid plus current-period assessment. Add the current-period assessment before saving.','warning');
       return false;
     }
     if((v.other>0||v.cashOther>0)&&!v.cashNote&&!v.note){
@@ -2481,7 +2527,7 @@ $('downloadCollectionTemplateButton').onclick=downloadCollectionImportTemplate;
 $('previewCollectionImportButton').onclick=previewCollectionImport;
 $('applyCollectionImportButton').onclick=applyCollectionImport;
 $('cancelCollectionImportButton').onclick=cancelCollectionImport;
-$('collectionRows').addEventListener('input',()=>{batchDirty=true;updateBatchControls();});
+$('collectionRows').addEventListener('input',()=>{batchDirty=true;updateBatchControls();updateCollectionRowTotals();updateCollectionStats();});
 $('reopenPeriodButton').onclick=reopenPeriod;
 $('refreshPaymentsButton').onclick=loadPayments;
 $('paymentSearch').oninput=renderPayments;

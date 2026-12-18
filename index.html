@@ -1323,7 +1323,7 @@ function rowValues(tr){
     penalty:num(tr.querySelector('.assess-penalty').value),
     registration:num(tr.querySelector('.assess-registration').value),
     other:num(tr.querySelector('.assess-other').value),
-    note:cashNote||(existing.other_note||'').trim(),
+    note:cashNote,
     monthly:num(tr.querySelector('.cash-monthly').value),
     cashPenalty:num(tr.querySelector('.cash-penalty').value),
     cashRegistration:num(tr.querySelector('.cash-registration').value),

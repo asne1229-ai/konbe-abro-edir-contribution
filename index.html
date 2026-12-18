@@ -1553,7 +1553,7 @@ async function previewCollectionImport(){
    if(member){
     const limits=receiptLimits.get(member.id)||{monthly:0,penalty:0,registration:0,other:0};
     if(!Number.isNaN(monthly)&&monthly>num(limits.monthly))errors.push('Monthly amount exceeds available monthly due');
-    if(!Number.isNaN(penalty)&&penalty>num(limits.penalty))errors.push('Penalty exceeds available penalty due');
+    // Treasurer may collect a penalty before a formal assessment; do not cap it by assessed balance.
     if(!Number.isNaN(registration)&&registration>num(limits.registration))errors.push('Registration exceeds available registration due');
     if(!Number.isNaN(other)&&other>num(limits.other))errors.push('Other payment exceeds available other due');
    }

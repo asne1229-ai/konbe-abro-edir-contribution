@@ -1552,7 +1552,7 @@ async function previewCollectionImport(){
    if(other>0&&!description)errors.push('Other payment description is required');
    if(member){
     const limits=receiptLimits.get(member.id)||{monthly:0,penalty:0,registration:0,other:0};
-    // Accept actual monthly cash received above the current due; allocation rules handle any unapplied balance.
+    if(!Number.isNaN(monthly)&&monthly>num(limits.monthly))errors.push('Monthly amount exceeds available monthly due');
     // Treasurer may collect a penalty before a formal assessment; do not cap it by assessed balance.
     if(!Number.isNaN(registration)&&registration>num(limits.registration))errors.push('Registration exceeds available registration due');
     if(!Number.isNaN(other)&&other>num(limits.other))errors.push('Other payment exceeds available other due');
@@ -1600,6 +1600,11 @@ async function saveBatchDraft(){
     const v=rowValues(tr);
     if(v.monthly%200!==0){
       await notify('Monthly contribution must be in full ETB 200 units.','warning');
+      return false;
+    }
+    const lim=receiptLimits.get(tr.dataset.id)||{monthly:0};
+    if(v.monthly>num(lim.monthly)){
+      await notify('Monthly contribution exceeds available monthly due.','warning');
       return false;
     }
     if((v.other>0||v.cashOther>0)&&!v.cashNote&&!v.note){

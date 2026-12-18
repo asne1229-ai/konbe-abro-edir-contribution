@@ -182,7 +182,7 @@ input:focus,select:focus{border-color:#7da99a}
 table{min-width:800px}th{background:#f0f5f1;color:#52685d;font-size:11px;text-transform:uppercase;letter-spacing:.35px}td{font-size:12px;color:#40554a}th,td{padding:11px 10px;border-bottom:1px solid #e9efea}
 tbody tr:hover{background:#f8fbf8}
 .pill{background:#edf4ee;color:#476356}.small{font-size:11px}
-.member-profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0 18px}.member-profile-item{background:#f5f8f5;border:1px solid var(--line);border-radius:10px;padding:12px}.member-profile-item span{display:block;color:#718078;font-size:11px;margin-bottom:4px}.member-profile-item strong{color:#29483e;font-size:13px;overflow-wrap:anywhere}.information-entry{border:1px solid var(--line);border-radius:12px;padding:15px;margin:10px 0;background:#fff}.information-entry-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.information-entry h4{margin:0 0 5px;color:#29483e}.information-entry p{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0}.information-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.information-form .field:last-of-type{grid-column:1/-1}.information-form textarea{width:100%;min-height:130px;resize:vertical;padding:10px 12px;border:1px solid #d5dfd8;border-radius:9px;font:inherit;color:var(--ink)}@media(max-width:600px){.information-form{grid-template-columns:1fr}.information-form .field:last-of-type{grid-column:auto}}
+.member-profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0 18px}.member-profile-item{background:#f5f8f5;border:1px solid var(--line);border-radius:10px;padding:12px}.member-profile-item span{display:block;color:#718078;font-size:11px;margin-bottom:4px}.member-profile-item strong{color:#29483e;font-size:13px;overflow-wrap:anywhere}.membership-hero{position:relative;overflow:hidden;margin:4px 0 22px;padding:23px 25px;border-radius:17px;background:linear-gradient(120deg,#173b36 0%,#286454 62%,#367e69 100%);color:#fff;box-shadow:0 10px 25px #1e554324}.membership-hero:after{content:"";position:absolute;width:230px;height:230px;border:1px solid #ffffff20;border-radius:50%;right:-70px;top:-115px;box-shadow:0 0 0 22px #ffffff08,0 0 0 48px #ffffff06;pointer-events:none}.membership-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;position:relative;z-index:1}.membership-kicker{font-size:10px;letter-spacing:2px;font-weight:800;color:#e8cd91}.membership-hero h3{margin:4px 0 0;font-size:21px;color:#fff}.membership-status{display:inline-flex;align-items:center;padding:6px 12px;border-radius:30px;background:#d8f1df;color:#20583e;font-size:11px;font-weight:800}.membership-status.exited{background:#fff0d9;color:#80531a}.membership-duration{display:flex;flex-direction:column;gap:2px;margin:18px 0 20px;position:relative;z-index:1}.membership-duration strong{font-size:clamp(25px,4vw,36px);line-height:1.15;letter-spacing:-.6px;color:#fff}.membership-duration span{font-size:12px;color:#d4e7dc}.membership-dates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;position:relative;z-index:1}.membership-dates>div{background:#ffffff13;border:1px solid #ffffff24;border-radius:11px;padding:11px 13px;min-width:0}.membership-dates span{display:block;font-size:10px;color:#d5e7dc;margin-bottom:4px}.membership-dates strong{display:block;font-size:12px;color:#fff;overflow-wrap:anywhere}@media(max-width:620px){.membership-hero{padding:18px}.membership-dates{grid-template-columns:1fr}.membership-duration strong{font-size:27px}}.information-entry{border:1px solid var(--line);border-radius:12px;padding:15px;margin:10px 0;background:#fff}.information-entry-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.information-entry h4{margin:0 0 5px;color:#29483e}.information-entry p{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0}.information-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.information-form .field:last-of-type{grid-column:1/-1}.information-form textarea{width:100%;min-height:130px;resize:vertical;padding:10px 12px;border:1px solid #d5dfd8;border-radius:9px;font:inherit;color:var(--ink)}@media(max-width:600px){.information-form{grid-template-columns:1fr}.information-form .field:last-of-type{grid-column:auto}}
 #loginCard{max-width:430px;margin:7vh auto;padding:28px}
 #loginCard h2{color:#29483e}
 #loginForm input{width:100%}
@@ -344,9 +344,18 @@ tbody tr:hover{background:#f8fbf8}
     <div id="memberProfilePanel" class="card panel hidden">
       <div class="top"><div><h3 id="memberProfileHeading">Member Profile</h3><p id="memberProfileSubheading" class="muted small"></p></div><button type="button" id="backToMemberListButton" class="secondary">Back to Members</button></div>
       <div class="member-profile-grid">
-        <div class="member-profile-item"><span>Member ID</span><strong id="profileMemberCode">—</strong></div><div class="member-profile-item"><span>Full name</span><strong id="profileMemberName">—</strong></div><div class="member-profile-item"><span>Gender</span><strong id="profileMemberGender">—</strong></div><div class="member-profile-item"><span>Phone number</span><strong id="profileMemberPhone">—</strong></div><div class="member-profile-item"><span>Joining date</span><strong id="profileMemberJoined">—</strong></div><div class="member-profile-item"><span>Status</span><strong id="profileMemberStatus">—</strong></div>
+        <div class="member-profile-item"><span>Member ID</span><strong id="profileMemberCode">—</strong></div><div class="member-profile-item"><span>Full name</span><strong id="profileMemberName">—</strong></div><div class="member-profile-item"><span>Gender</span><strong id="profileMemberGender">—</strong></div><div class="member-profile-item"><span>Phone number</span><strong id="profileMemberPhone">—</strong></div>
       </div>
-      <div class="top" style="margin-top:20px"><div><h3 style="margin:0">Member Information Log</h3><p class="muted small" style="margin:3px 0">Additional dated information recorded about this member.</p></div><button type="button" id="addMemberInformationButton">Add Information</button></div>
+      <section class="membership-hero">
+        <div class="membership-hero-top"><div><span class="membership-kicker">MEMBERSHIP JOURNEY</span><h3>Time in the Edir</h3></div><span id="profileMembershipStatus" class="membership-status">Active</span></div>
+        <div class="membership-duration"><strong id="profileMembershipDuration">Not available</strong><span>Membership duration</span></div>
+        <div class="membership-dates">
+          <div><span>Joined on</span><strong id="profileMemberJoined">Not recorded</strong></div>
+          <div><span>Left on</span><strong id="profileMemberExit">Not exited</strong></div>
+          <div><span>Calculated through</span><strong id="profileMembershipThrough">Today</strong></div>
+        </div>
+      </section>
+      <div class="top" style="margin-top:22px"><div><h3 style="margin:0">Additional Information</h3><p class="muted small" style="margin:3px 0">Additional dated information recorded about this member.</p></div><button type="button" id="addMemberInformationButton">Add Information</button></div>
       <div id="memberInformationFormPanel" class="card panel hidden" style="margin-top:12px">
         <h4 id="memberInformationFormHeading">Add Information</h4>
         <form id="memberInformationForm" class="information-form">
@@ -723,6 +732,28 @@ function displayDate(v){
   let [y,m,d]=ethParts(String(v).slice(0,10));
   return `${d} ${ETH_MONTHS[m-1]} ${y} ዓ.ም.`;
 }
+function addisDateString(value=new Date()){
+ const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Addis_Ababa',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(value));
+ const p=Object.fromEntries(parts.filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+ return `${p.year}-${p.month}-${p.day}`;
+}
+function membershipDuration(startValue,endValue){
+ if(!startValue)return 'Not available';
+ const startParts=String(startValue).slice(0,10).split('-').map(Number),endParts=String(endValue||addisDateString()).slice(0,10).split('-').map(Number);
+ if(startParts.length!==3||endParts.length!==3||[...startParts,...endParts].some(x=>!Number.isFinite(x)))return 'Not available';
+ const start=new Date(Date.UTC(startParts[0],startParts[1]-1,startParts[2])),end=new Date(Date.UTC(endParts[0],endParts[1]-1,endParts[2]));
+ if(end<start)return 'Check dates';
+ const addMonths=(date,n)=>{const first=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+n,1));const last=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();return new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),Math.min(date.getUTCDate(),last)));};
+ let years=0,months=0;
+ while(addMonths(start,(years+1)*12)<=end)years++;
+ while(addMonths(start,years*12+months+1)<=end)months++;
+ const days=Math.floor((end-addMonths(start,years*12+months))/86400000);
+ const parts=[];
+ if(years)parts.push(years+' '+(years===1?'year':'years'));
+ if(months)parts.push(months+' '+(months===1?'month':'months'));
+ if(days||!parts.length)parts.push(days+' '+(days===1?'day':'days'));
+ return parts.join(', ');
+}
 function monthName(y,m){return `${ETH_MONTHS[m-1]||'Unknown'} ${y}`;}
 
 function attachEthDatePicker(inputId,buttonId){
@@ -848,7 +879,7 @@ async function loadDashboardCounts(){
 
 async function loadMembers(){
   msg('memberMessage','Loading members...');
-  let {data,error}=await db.from('members').select('id,member_code,full_name,gender,phone_number,status,joined_on').order('member_code');
+  let {data,error}=await db.from('members').select('id,member_code,full_name,gender,phone_number,status,joined_on,deactivated_at').order('member_code');
   if(error){msg('memberMessage','Could not load members: '+error.message,'error');return;}
   members=data||[];membersLoaded=true;
   await loadDashboardCounts();renderMembers();
@@ -879,7 +910,13 @@ function renderMembers(){
 let selectedProfileMember=null;
 async function openMemberProfile(m){
  selectedProfileMember=m;$('addMemberPanel').classList.add('hidden');$('editMemberPanel').classList.add('hidden');$('memberSummaryStats').classList.add('hidden');$('memberListPanel').classList.add('hidden');$('memberProfilePanel').classList.remove('hidden');$('memberActions').classList.add('hidden');
- $('memberProfileHeading').textContent='Member Profile';$('memberProfileSubheading').textContent=m.member_code+' – '+m.full_name;$('profileMemberCode').textContent=m.member_code||'—';$('profileMemberName').textContent=m.full_name||'—';$('profileMemberGender').textContent=m.gender||'—';$('profileMemberPhone').textContent=m.phone_number||'—';$('profileMemberJoined').textContent=m.joined_on?displayDate(m.joined_on):'—';$('profileMemberStatus').textContent=m.status==='active'?'Active':'Inactive';
+ $('memberProfileHeading').textContent='Member Profile';$('memberProfileSubheading').textContent=m.member_code+' – '+m.full_name;$('profileMemberCode').textContent=m.member_code||'—';$('profileMemberName').textContent=m.full_name||'—';$('profileMemberGender').textContent=m.gender||'—';$('profileMemberPhone').textContent=m.phone_number||'—';
+ const isActive=m.status==='active',exitDate=m.deactivated_at?addisDateString(m.deactivated_at):null,endDate=isActive?addisDateString():exitDate;
+ $('profileMembershipStatus').textContent=isActive?'Active':'Exited';$('profileMembershipStatus').classList.toggle('exited',!isActive);
+ $('profileMemberJoined').textContent=m.joined_on?displayDate(m.joined_on):'Not recorded';
+ $('profileMemberExit').textContent=isActive?'Not exited':(exitDate?displayDate(exitDate):'Not recorded');
+ $('profileMembershipThrough').textContent=isActive?'Today':(exitDate?displayDate(exitDate):'Not recorded');
+ $('profileMembershipDuration').textContent=m.joined_on?membershipDuration(m.joined_on,endDate):'Not available';
  resetMemberInformationForm();await loadMemberInformation();
 }
 function closeMemberProfile(){selectedProfileMember=null;$('memberProfilePanel').classList.add('hidden');$('memberSummaryStats').classList.remove('hidden');$('memberListPanel').classList.remove('hidden');$('memberActions').classList.remove('hidden');}
@@ -1987,7 +2024,7 @@ Object.assign(UI_TRANSLATIONS,{
 "Calculating arrears...":"ውዝፍ ክፍያን በማስላት ላይ..."," member summaries loaded.":" የአባላት ማጠቃለያዎች ተጭነዋል።","Choose a valid Ethiopian month and year range.":"ትክክለኛ የኢትዮጵያ ወርና ዓመት ክልል ይምረጡ።","Report generated successfully.":"ሪፖርቱ በተሳካ ሁኔታ ተዘጋጅቷል።","No data available for the selected criteria.":"ለተመረጡት መስፈርቶች መረጃ የለም።","Could not generate report: ":"ሪፖርቱን ማዘጋጀት አልተቻለም፦ ",
 " new pending committee review(s) created.":" አዲስ በመጠባበቅ ላይ ያሉ የኮሚቴ ግምገማዎች ተፈጥረዋል።","Review check completed. No new reviews were needed; ":"የግምገማ ማረጋገጫ ተጠናቋል። አዲስ ግምገማ አላስፈለገም፤ "," existing review record(s) remain.":" ነባር የግምገማ መዝገቦች አሉ።","Review check completed. No members currently meet the three-consecutive-missed-month requirement.":"የግምገማ ማረጋገጫ ተጠናቋል። በአሁኑ ጊዜ ተከታታይ ሶስት ወራት ያልከፈለ አባል የለም።","Unable to check for committee reviews.":"የኮሚቴ ግምገማን ማረጋገጥ አልተቻለም።"," review record(s) loaded.":" የግምገማ መዝገቦች ተጭነዋል።","Confirm decision":"ውሳኔን ያረጋግጡ","Record this committee decision?":"ይህን የኮሚቴ ውሳኔ ይመዝግቡ?",
 "Loading audit records...":"የለውጥ መዝገቦችን በመጫን ላይ...","Audit records loaded.":"የለውጥ መዝገቦች ተጭነዋል።","No audit records are available.":"ምንም የለውጥ መዝገብ የለም።","Unable to load audit records: ":"የለውጥ መዝገቦችን መጫን አልተቻለም፦ ","Signing in...":"በመግባት ላይ...","Reason for reversing receipt ":"ደረሰኙን ለመሰረዝ ምክንያት ",
-"Member Profile":"የአባል መገለጫ","Back to Members":"ወደ አባላት ተመለስ","Member Information Log":"የአባል ተጨማሪ መረጃ መዝገብ","Additional dated information recorded about this member.":"ስለዚህ አባል በቀን የተመዘገበ ተጨማሪ መረጃ።","Add Information":"መረጃ ጨምር","Date (Ethiopian)":"ቀን (ኢትዮጵያዊ)","Title":"ርዕስ","What is this information about?":"ይህ መረጃ ስለ ምንድን ነው?","Information":"መረጃ","Enter the information here...":"መረጃውን እዚህ ያስገቡ...","Save Information":"መረጃውን መዝግብ","No additional information has been recorded for this member.":"ለዚህ አባል ተጨማሪ መረጃ አልተመዘገበም።","View Profile":"መገለጫ ይመልከቱ","Choose information date":"የመረጃ ቀን ይምረጡ","Edit Information":"መረጃ አስተካክል","Delete information":"መረጃ ሰርዝ","Delete this information entry? This cannot be undone.":"ይህን የመረጃ መዝገብ መሰረዝ ይፈልጋሉ? ይህ ተግባር መመለስ አይቻልም።","Please enter a valid date, title and information.":"ትክክለኛ ቀን፣ ርዕስ እና መረጃ ያስገቡ።","Member information updated.":"የአባሉ መረጃ ተስተካክሏል።","Member information saved.":"የአባሉ መረጃ ተመዝግቧል።","Member information deleted.":"የአባሉ መረጃ ተሰርዟል።","Loading member information...":"የአባሉ መረጃ በመጫን ላይ...","information_date":"የመረጃ ቀን","information":"መረጃ","member_information_log":"የአባል ተጨማሪ መረጃ መዝገብ","Information entries: ":"የመረጃ መዝገቦች፦ ","Could not load member information: ":"የአባሉን መረጃ መጫን አልተቻለም፦ "
+"Member Profile":"የአባል መገለጫ","Back to Members":"ወደ አባላት ተመለስ","Membership journey":"የአባልነት ጉዞ","Time in the Edir":"በእድሩ ያሳለፈው ጊዜ","Membership duration":"የአባልነት ቆይታ","Joined on":"የተቀላቀሉበት ቀን","Left on":"የወጡበት ቀን","Calculated through":"የቆይታ ማስላት መጨረሻ","Not recorded":"አልተመዘገበም","Not exited":"አልወጡም","Today":"ዛሬ","Not available":"መረጃ የለም","Check dates":"ቀኖችን ያረጋግጡ"," year":" ዓመት"," years":" ዓመታት"," month":" ወር"," months":" ወራት"," day":" ቀን"," days":" ቀናት","Additional Information":"ተጨማሪ መረጃ","Member Information Log":"የአባል ተጨማሪ መረጃ መዝገብ","Additional dated information recorded about this member.":"ስለዚህ አባል በቀን የተመዘገበ ተጨማሪ መረጃ።","Add Information":"መረጃ ጨምር","Date (Ethiopian)":"ቀን (ኢትዮጵያዊ)","Title":"ርዕስ","What is this information about?":"ይህ መረጃ ስለ ምንድን ነው?","Information":"መረጃ","Enter the information here...":"መረጃውን እዚህ ያስገቡ...","Save Information":"መረጃውን መዝግብ","No additional information has been recorded for this member.":"ለዚህ አባል ተጨማሪ መረጃ አልተመዘገበም።","View Profile":"መገለጫ ይመልከቱ","Choose information date":"የመረጃ ቀን ይምረጡ","Edit Information":"መረጃ አስተካክል","Delete information":"መረጃ ሰርዝ","Delete this information entry? This cannot be undone.":"ይህን የመረጃ መዝገብ መሰረዝ ይፈልጋሉ? ይህ ተግባር መመለስ አይቻልም።","Please enter a valid date, title and information.":"ትክክለኛ ቀን፣ ርዕስ እና መረጃ ያስገቡ።","Member information updated.":"የአባሉ መረጃ ተስተካክሏል።","Member information saved.":"የአባሉ መረጃ ተመዝግቧል።","Member information deleted.":"የአባሉ መረጃ ተሰርዟል።","Loading member information...":"የአባሉ መረጃ በመጫን ላይ...","information_date":"የመረጃ ቀን","information":"መረጃ","member_information_log":"የአባል ተጨማሪ መረጃ መዝገብ","Information entries: ":"የመረጃ መዝገቦች፦ ","Could not load member information: ":"የአባሉን መረጃ መጫን አልተቻለም፦ "
 });
 function translateAppText(value){
  if(uiLanguage!=='am')return value;

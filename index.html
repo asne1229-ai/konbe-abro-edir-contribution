@@ -2071,6 +2071,8 @@ applyUiLanguage();
   $('year').value=d[0];
   $('newMemberJoinDate').value=ethDateInput(localDateString());
   $('collectionDate').value='';
+  initReportMonthFilters();
+  updateReportFilters();
   db.auth.getSession().then(({data,error})=>{
     if(error)msg('loginMessage',error.message,'error');
     else if(data.session)openApp(data.session);

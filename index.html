@@ -192,6 +192,32 @@ tbody tr:hover{background:#f8fbf8}
 @media(max-width:850px){.dashboard-lower{grid-template-columns:1fr}.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.nav{overflow-x:auto;flex-wrap:nowrap}.nav button{flex:0 0 auto}.brand-tag{display:none}}
 @media(max-width:560px){.account-bar{padding:8px 10px!important}.account-email{font-size:11px}.brand-header{padding:13px 15px}.brand-mark{width:50px;height:50px}.brand-mark svg{width:44px;height:44px}.brand-am{font-size:20px}.brand-en{font-size:9px;letter-spacing:1.3px}.brand-sub{font-size:10px}.dashboard-welcome{min-height:165px;padding:22px}.dashboard-welcome h1{font-size:26px}.welcome-emblem{width:95px;height:100px;opacity:.65}.dashboard-stats{gap:8px}.dashboard-stats .stat{padding:12px}.dashboard-stats .stat strong{font-size:24px}.card{padding:14px}.nav button{padding:9px 11px}}
 </style>
+<style>
+/* Full-page member profile visual system */
+.member-profile-panel{background:linear-gradient(145deg,#e6f0eb 0%,#f5eee0 48%,#e8f0f4 100%)!important;border:0!important;box-shadow:0 12px 35px #173b3618!important}
+.member-profile-banner{background:linear-gradient(120deg,#123c35 0%,#246957 55%,#3b8069 100%)}
+.profile-content{display:grid;gap:15px;padding:20px;background:linear-gradient(145deg,#eaf2ed 0%,#f7f2e8 48%,#eaf0f3 100%)}
+.profile-data-card,.profile-accordion,.profile-statement-card{border:1px solid #d8e5dc;border-radius:15px;overflow:hidden;background:linear-gradient(115deg,#fff 0%,#f7fbf8 100%);box-shadow:0 5px 16px #214c3e0b}
+.profile-data-card{padding:20px}.profile-summary-card{background:linear-gradient(115deg,#e7f2ec,#fff8e9);border-color:#cbded2}
+.profile-data-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:15px}.profile-data-heading h3,.profile-statement-card h3{margin:4px 0;color:#214c3e;font-size:20px}.profile-data-heading p,.profile-statement-card p{margin:0;color:#718078;font-size:12px}
+.profile-live-label{background:#dceee3;color:#276148;border-radius:30px;padding:7px 11px;font-size:10px;font-weight:800;letter-spacing:.7px;white-space:nowrap}
+.profile-finance-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.profile-finance-stat{padding:15px;border-radius:12px;border:1px solid transparent;min-width:0}.profile-finance-stat span{display:block;font-size:11px;font-weight:700;color:#5d7166}.profile-finance-stat strong{display:block;margin-top:7px;font-size:clamp(17px,2vw,23px);color:#29483e;overflow-wrap:anywhere}
+.profile-finance-stat.due{background:#e6f0fb;border-color:#d3e2f3}.profile-finance-stat.paid{background:#e4f3e9;border-color:#d0e8d8}.profile-finance-stat.balance{background:#fff0e8;border-color:#f1d9c9}.profile-finance-stat.months{background:#f4eddb;border-color:#e9dfc3}
+.profile-oldest-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:10px;background:#fff;border:1px solid #e3e9e3;color:#65766d;font-size:12px}.profile-oldest-row strong{color:#8a6428}
+.profile-accordion{background:linear-gradient(110deg,#f7fbf8,#edf4f0);border-color:#d4e2d9}.profile-accordion:nth-of-type(odd){background:linear-gradient(110deg,#fffaf0,#f8f1e3);border-color:#e8dcc2}
+.profile-accordion summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:13px;padding:17px 19px;min-height:76px}.profile-accordion summary::-webkit-details-marker{display:none}
+.profile-accordion summary:after{content:"＋";font-size:22px;color:#9a783d;font-weight:500;margin-left:8px}.profile-accordion[open] summary:after{content:"−"}
+.profile-accordion-icon{height:36px;width:36px;flex:0 0 36px;border-radius:10px;background:#dcebe2;color:#2e654f;display:grid;place-items:center;font-size:11px;font-weight:850}
+.profile-accordion-title{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}.profile-accordion-title b{color:#294b3e;font-size:14px}.profile-accordion-title small{color:#78877e;font-size:11px}.profile-expand-hint{font-size:10px;color:#8b7956;white-space:nowrap}
+.profile-accordion-body{padding:0 16px 17px}.profile-table-wrap{width:100%;overflow-x:auto;border:1px solid #e0e8e2;border-radius:10px;background:#fff}
+.profile-data-table{width:100%;min-width:720px;border-collapse:collapse}.profile-data-table th{position:static;background:#eaf2ec;color:#526b5d;font-size:10px;letter-spacing:.3px;text-transform:uppercase}.profile-data-table td{font-size:11px;color:#40564a;vertical-align:top}.profile-data-table th,.profile-data-table td{padding:10px;border-bottom:1px solid #e9efea}
+.profile-additional-card{background:linear-gradient(115deg,#edf4f7,#fff 55%,#f7f0e3);border-color:#d8e1e5}.profile-additional-card .information-entry{background:#fff;border-color:#dce7e0;box-shadow:0 3px 10px #244d3e0a}
+.profile-statement-card{padding:20px;display:flex;align-items:center;justify-content:space-between;gap:15px;background:linear-gradient(110deg,#e4efe8,#f8f0df);border-color:#d9dfc9}.profile-statement-button{background:linear-gradient(110deg,#1c5848,#347c65);color:#fff;padding:12px 18px;border-radius:10px;white-space:nowrap}
+.profile-information-section{background:transparent}
+@media(max-width:760px){.profile-content{padding:12px;gap:11px}.profile-data-card{padding:15px}.profile-finance-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-accordion summary{padding:14px 12px;gap:9px}.profile-expand-hint{display:none}.profile-accordion-body{padding:0 10px 12px}.profile-statement-card{align-items:flex-start;flex-direction:column}.profile-statement-button{width:100%}}
+@media print{.profile-accordion{break-inside:avoid}.profile-accordion summary:after{display:none}}
+</style>
 </head>
 <body>
 <header class="brand-header">
@@ -348,16 +374,54 @@ tbody tr:hover{background:#f8fbf8}
         <div class="profile-membership-band"><div class="profile-duration-block"><span>TIME IN THE EDIR</span><strong id="profileMembershipDuration">Not available</strong></div><div class="profile-date-block"><span>Joined on</span><strong id="profileMemberJoined">Not recorded</strong></div><div class="profile-date-block"><span>Left on</span><strong id="profileMemberExit">Not exited</strong></div></div>
         <div class="profile-navigation"><button type="button" id="previousMemberProfileButton" class="profile-nav-button">← <span>Previous member</span></button><span id="profilePosition" class="profile-position">Member 1 of 104</span><button type="button" id="nextMemberProfileButton" class="profile-nav-button"><span>Next member</span> →</button></div>
       </section>
-      <section class="profile-information-section">
-        <div class="profile-section-heading"><div><span class="profile-section-kicker">MEMBER RECORD</span><h3>Additional Information</h3><p>Personal, historical and other non-financial information about this member.</p></div><span id="memberInformationCount" class="profile-count">0 entries</span></div>
-        <p id="memberProfileMessage" class="muted"></p><div id="memberInformationEntries"><p class="muted">Loading member information...</p></div>
-        <div class="profile-add-area"><button type="button" id="addMemberInformationButton" class="profile-add-button">＋ Add Information</button></div>
-        <div id="memberInformationFormPanel" class="card panel hidden" style="margin-top:14px"><h4 id="memberInformationFormHeading">Add Information</h4><form id="memberInformationForm" class="information-form">
-          <div class="field"><label for="memberInformationDate">Date (Ethiopian)</label><div class="date-picker-wrap"><input id="memberInformationDate" type="text" placeholder="Choose Ethiopian date" readonly required><button type="button" class="calendar-trigger" id="memberInformationDateCalendar" aria-label="Choose information date">▦</button></div></div>
-          <div class="field"><label for="memberInformationTitle">Title</label><input id="memberInformationTitle" type="text" maxlength="200" required placeholder="What is this information about?"></div>
-          <div class="field"><label for="memberInformationText">Information</label><textarea id="memberInformationText" maxlength="10000" required placeholder="Enter the information here..."></textarea></div>
-          <div class="controls"><button type="submit" id="saveMemberInformationButton">Save Information</button><button type="button" id="cancelMemberInformationButton" class="secondary">Cancel</button></div>
-        </form></div>
+      <section class="profile-content">
+        <section class="profile-data-card profile-summary-card">
+          <div class="profile-data-heading"><div><span class="profile-section-kicker">FINANCIAL OVERVIEW</span><h3>Contribution Summary</h3><p>Current position based on recorded obligations and active allocations.</p></div><span class="profile-live-label">LIVE RECORD</span></div>
+          <div class="profile-finance-stats">
+            <div class="profile-finance-stat due"><span>Total contributions due</span><strong id="profileTotalDue">—</strong></div>
+            <div class="profile-finance-stat paid"><span>Total amount paid</span><strong id="profileTotalPaid">—</strong></div>
+            <div class="profile-finance-stat balance"><span>Outstanding balance</span><strong id="profileOutstanding">—</strong></div>
+            <div class="profile-finance-stat months"><span>Unpaid months</span><strong id="profileUnpaidMonths">—</strong></div>
+          </div>
+          <div class="profile-oldest-row"><span>Oldest unpaid Ethiopian month</span><strong id="profileOldestMonth">—</strong></div>
+        </section>
+
+        <details class="profile-accordion" id="profileMonthlyAccordion">
+          <summary><span class="profile-accordion-icon">01</span><span class="profile-accordion-title"><b>Monthly Contribution History</b><small>Month-by-month obligations, amounts paid and balances</small></span><span class="profile-expand-hint">Expand details</span></summary>
+          <div class="profile-accordion-body"><div class="profile-table-wrap"><table class="profile-data-table"><thead><tr><th>Ethiopian month</th><th>Amount due</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead><tbody id="profileMonthlyRows"><tr><td colspan="5">Loading monthly history…</td></tr></tbody></table></div></div>
+        </details>
+
+        <details class="profile-accordion" id="profilePaymentsAccordion">
+          <summary><span class="profile-accordion-icon">02</span><span class="profile-accordion-title"><b>Payment and Receipt History</b><small>Receipt date, collection month, allocation months and reversals</small></span><span class="profile-expand-hint">Expand details</span></summary>
+          <div class="profile-accordion-body"><div class="profile-table-wrap"><table class="profile-data-table"><thead><tr><th>Receipt number</th><th>Receipt date</th><th>Collection month</th><th>Months settled</th><th>Components</th><th>Total</th><th>Status / reason</th></tr></thead><tbody id="profilePaymentRows"><tr><td colspan="7">Loading receipt history…</td></tr></tbody></table></div></div>
+        </details>
+
+        <details class="profile-accordion" id="profileCommitteeAccordion">
+          <summary><span class="profile-accordion-icon">03</span><span class="profile-accordion-title"><b>Committee Review History</b><small>Defaults, referrals, decisions and follow-up remarks</small></span><span class="profile-expand-hint">Expand details</span></summary>
+          <div class="profile-accordion-body"><div class="profile-table-wrap"><table class="profile-data-table"><thead><tr><th>Review date</th><th>Default period</th><th>Missed months</th><th>Outstanding</th><th>Decision</th><th>Remarks / follow-up</th><th>Status</th></tr></thead><tbody id="profileCommitteeRows"><tr><td colspan="7">Loading committee history…</td></tr></tbody></table></div></div>
+        </details>
+
+        <details class="profile-accordion" id="profileOtherFinanceAccordion">
+          <summary><span class="profile-accordion-icon">04</span><span class="profile-accordion-title"><b>Other Financial Records</b><small>Registration fees, penalties, other payments and adjustments</small></span><span class="profile-expand-hint">Expand details</span></summary>
+          <div class="profile-accordion-body"><div class="profile-table-wrap"><table class="profile-data-table"><thead><tr><th>Receipt</th><th>Receipt date</th><th>Collection month</th><th>Component</th><th>Description</th><th>Amount</th><th>Status</th></tr></thead><tbody id="profileOtherFinanceRows"><tr><td colspan="7">Loading other financial records…</td></tr></tbody></table></div></div>
+        </details>
+
+        <section class="profile-data-card profile-additional-card">
+          <div class="profile-data-heading"><div><span class="profile-section-kicker">MEMBER RECORD</span><h3>Additional Information</h3><p>Personal, historical and other non-financial information about this member.</p></div><span id="memberInformationCount" class="profile-count">0 entries</span></div>
+          <p id="memberProfileMessage" class="muted"></p><div id="memberInformationEntries"><p class="muted">Loading member information...</p></div>
+          <div class="profile-add-area"><button type="button" id="addMemberInformationButton" class="profile-add-button">＋ Add Information</button></div>
+          <div id="memberInformationFormPanel" class="card panel hidden" style="margin-top:14px"><h4 id="memberInformationFormHeading">Add Information</h4><form id="memberInformationForm" class="information-form">
+            <div class="field"><label for="memberInformationDate">Date (Ethiopian)</label><div class="date-picker-wrap"><input id="memberInformationDate" type="text" placeholder="Choose Ethiopian date" readonly required><button type="button" class="calendar-trigger" id="memberInformationDateCalendar" aria-label="Choose information date">▦</button></div></div>
+            <div class="field"><label for="memberInformationTitle">Title / category</label><input id="memberInformationTitle" type="text" maxlength="200" required placeholder="What is this information about?"></div>
+            <div class="field"><label for="memberInformationText">Information</label><textarea id="memberInformationText" maxlength="10000" required placeholder="Enter the information here..."></textarea></div>
+            <div class="controls"><button type="submit" id="saveMemberInformationButton">Save Information</button><button type="button" id="cancelMemberInformationButton" class="secondary">Cancel</button></div>
+          </form></div>
+        </section>
+
+        <section class="profile-statement-card">
+          <div><span class="profile-section-kicker">MEMBER REPORT</span><h3>Member Statement</h3><p>Printable consolidated financial and contribution history for this member.</p></div>
+          <button type="button" id="printMemberStatementButton" class="profile-statement-button">Print / Save as PDF</button>
+        </section>
       </section>
     </div>
     <div id="memberListPanel">
@@ -911,7 +975,7 @@ async function openMemberProfile(m){
  $('profileMembershipDuration').textContent=translateAppText(m.joined_on?membershipDuration(m.joined_on,endDate):'Not available');
  const idx=members.findIndex(x=>x.id===m.id);$('profilePosition').textContent='Member '+(idx+1)+' of '+members.length;
  $('previousMemberProfileButton').disabled=idx<=0;$('nextMemberProfileButton').disabled=idx<0||idx>=members.length-1;
- resetMemberInformationForm();await loadMemberInformation();
+ resetMemberInformationForm();await Promise.all([loadMemberInformation(),loadMemberProfileFinancials()]);
 }
 async function navigateMemberProfile(step){
  if(!selectedProfileMember)return;
@@ -920,6 +984,111 @@ async function navigateMemberProfile(step){
 }
 function closeMemberProfile(){selectedProfileMember=null;$('memberProfilePanel').classList.add('hidden');$('memberSummaryStats').classList.remove('hidden');$('memberListPanel').classList.remove('hidden');$('memberActions').classList.remove('hidden');}
 function resetMemberInformationForm(){$('memberInformationForm').reset();$('memberInformationForm').dataset.entryId='';$('memberInformationDate').value=ethDateInput(localDateString());$('memberInformationFormHeading').textContent='Add Information';$('saveMemberInformationButton').textContent='Save Information';$('memberInformationFormPanel').classList.add('hidden');}
+function profileCell(row,value){
+ const td=document.createElement('td');td.textContent=value??'—';row.appendChild(td);return td;
+}
+function profileEmptyRow(id,colspan,message){
+ const body=$(id);body.replaceChildren();const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=colspan;td.textContent=message;tr.appendChild(td);body.appendChild(tr);
+}
+function profileStatusLabel(status){
+ return ({active:'Active',inactive:'Inactive',recorded:'Recorded',reversed:'Reversed',pending:'Pending',decided:'Decided',resolved:'Resolved',cancelled:'Cancelled'})[status]||status||'—';
+}
+async function loadMemberProfileFinancials(){
+ if(!selectedProfileMember)return;
+ const memberId=selectedProfileMember.id;
+ try{
+  const [obRes,payRes,reviewRes]=await Promise.all([
+   db.from('member_contribution_obligations').select('id,contribution_year,contribution_month,amount_due,status').eq('member_id',memberId).order('contribution_year',{ascending:true}).order('contribution_month',{ascending:true}),
+   db.from('member_payments').select('id,member_id,collection_period_id,receipt_number,payment_date,amount_received,monthly_contribution_amount,penalty_amount,registration_amount,other_amount,other_note,status,reversal_reason').eq('member_id',memberId).order('payment_date',{ascending:false}).limit(2000),
+   db.from('committee_reviews').select('id,review_date,default_start_year,default_start_month,default_end_year,default_end_month,missed_months,outstanding_balance,status,decision,decision_date,resolved_at,remarks').eq('member_id',memberId).order('review_date',{ascending:false}).limit(500)
+  ]);
+  if(obRes.error)throw obRes.error;if(payRes.error)throw payRes.error;if(reviewRes.error)throw reviewRes.error;
+  const obligations=obRes.data||[],payments=payRes.data||[],reviews=reviewRes.data||[];
+  const obligationIds=obligations.map(o=>o.id),paymentIds=payments.map(p=>p.id);
+  let allocations=[];
+  if(obligationIds.length){
+   const a=await db.from('payment_allocations').select('payment_id,obligation_id,amount_allocated,status').in('obligation_id',obligationIds);
+   if(a.error)throw a.error;allocations=a.data||[];
+  }
+  let periods=[];
+  const periodIds=[...new Set(payments.map(p=>p.collection_period_id).filter(Boolean))];
+  if(periodIds.length){
+   const cp=await db.from('collection_periods').select('id,collection_year,collection_month').in('id',periodIds);
+   if(cp.error)throw cp.error;periods=cp.data||[];
+  }
+  const periodMap=new Map(periods.map(p=>[p.id,monthName(p.collection_year,p.collection_month)]));
+  const obligationMap=new Map(obligations.map(o=>[o.id,o]));
+  const paidByObligation=new Map(),allocationsByPayment=new Map();
+  allocations.forEach(a=>{
+   if(a.status==='active')paidByObligation.set(a.obligation_id,(paidByObligation.get(a.obligation_id)||0)+num(a.amount_allocated));
+   if(!allocationsByPayment.has(a.payment_id))allocationsByPayment.set(a.payment_id,[]);
+   allocationsByPayment.get(a.payment_id).push(a);
+  });
+  const activeObligations=obligations.filter(o=>o.status==='active');
+  const totalDue=activeObligations.reduce((sum,o)=>sum+num(o.amount_due),0);
+  const totalPaid=activeObligations.reduce((sum,o)=>sum+Math.min(num(o.amount_due),paidByObligation.get(o.id)||0),0);
+  const outstanding=activeObligations.reduce((sum,o)=>sum+Math.max(0,num(o.amount_due)-(paidByObligation.get(o.id)||0)),0);
+  const unpaid=activeObligations.filter(o=>num(o.amount_due)-(paidByObligation.get(o.id)||0)>0);
+  $('profileTotalDue').textContent=money(totalDue);$('profileTotalPaid').textContent=money(totalPaid);
+  $('profileOutstanding').textContent=money(outstanding);$('profileUnpaidMonths').textContent=unpaid.length;
+  const oldest=unpaid[0];$('profileOldestMonth').textContent=oldest?monthName(oldest.contribution_year,oldest.contribution_month):'—';
+
+  const monthlyBody=$('profileMonthlyRows');monthlyBody.replaceChildren();
+  if(!obligations.length)profileEmptyRow('profileMonthlyRows',5,'No monthly contribution obligations recorded.');
+  else obligations.forEach(o=>{
+   const tr=document.createElement('tr'),paid=o.status==='active'?Math.min(num(o.amount_due),paidByObligation.get(o.id)||0):0,
+   balance=o.status==='active'?Math.max(0,num(o.amount_due)-paid):0;
+   profileCell(tr,monthName(o.contribution_year,o.contribution_month));profileCell(tr,money(o.amount_due));profileCell(tr,money(paid));profileCell(tr,money(balance));profileCell(tr,profileStatusLabel(balance>0?'Outstanding':o.status==='active'?'Settled':o.status));
+   monthlyBody.appendChild(tr);
+  });
+
+  const paymentBody=$('profilePaymentRows');paymentBody.replaceChildren();
+  const otherBody=$('profileOtherFinanceRows');otherBody.replaceChildren();
+  if(!payments.length){profileEmptyRow('profilePaymentRows',7,'No payment receipts recorded for this member.');profileEmptyRow('profileOtherFinanceRows',7,'No other financial records recorded.');}
+  else{
+   payments.forEach(p=>{
+    const tr=document.createElement('tr'),monthLabel=periodMap.get(p.collection_period_id)||'—';
+    const allocated=(allocationsByPayment.get(p.id)||[]).filter(a=>num(a.amount_allocated)>0).map(a=>{
+     const o=obligationMap.get(a.obligation_id);return o?monthName(o.contribution_year,o.contribution_month)+' ('+money(a.amount_allocated)+')':null;
+    }).filter(Boolean);
+    profileCell(tr,p.receipt_number);profileCell(tr,displayDate(p.payment_date));profileCell(tr,monthLabel);profileCell(tr,allocated.length?allocated.join(', '):'—');
+    profileCell(tr,['Monthly '+money(p.monthly_contribution_amount),'Penalty '+money(p.penalty_amount),'Registration '+money(p.registration_amount),'Other '+money(p.other_amount)].filter((x,i)=>[p.monthly_contribution_amount,p.penalty_amount,p.registration_amount,p.other_amount][i]>0).join(' · ')||'—');
+    profileCell(tr,money(p.amount_received));profileCell(tr,p.status==='reversed'?'Reversed: '+(p.reversal_reason||'Reason not recorded'):profileStatusLabel(p.status));paymentBody.appendChild(tr);
+    [['Penalty',p.penalty_amount,''],['Registration fee',p.registration_amount,''],['Other payment',p.other_amount,p.other_note||'']].forEach(([component,amount,description])=>{
+     if(num(amount)<=0)return;const otr=document.createElement('tr');profileCell(otr,p.receipt_number);profileCell(otr,displayDate(p.payment_date));profileCell(otr,monthLabel);profileCell(otr,component);profileCell(otr,description||'—');profileCell(otr,money(amount));profileCell(otr,profileStatusLabel(p.status));otherBody.appendChild(otr);
+    });
+   });
+   if(!otherBody.children.length)profileEmptyRow('profileOtherFinanceRows',7,'No penalties, registration fees or other payments recorded.');
+  }
+
+  const reviewBody=$('profileCommitteeRows');reviewBody.replaceChildren();
+  if(!reviews.length)profileEmptyRow('profileCommitteeRows',7,'No committee review history recorded.');
+  else reviews.forEach(r=>{
+   const tr=document.createElement('tr'),start=r.default_start_year&&r.default_start_month?monthName(r.default_start_year,r.default_start_month):'—',
+   end=r.default_end_year&&r.default_end_month?monthName(r.default_end_year,r.default_end_month):'—',
+   range=start===end?start:start+' – '+end;
+   profileCell(tr,displayDate(r.review_date));profileCell(tr,range);profileCell(tr,r.missed_months);profileCell(tr,money(r.outstanding_balance));profileCell(tr,r.decision||'—');profileCell(tr,r.remarks||'—');profileCell(tr,profileStatusLabel(r.status));reviewBody.appendChild(tr);
+  });
+ }catch(error){
+  ['profileMonthlyRows','profilePaymentRows','profileCommitteeRows','profileOtherFinanceRows'].forEach((id,i)=>profileEmptyRow(id,[5,7,7,7][i], 'Unable to load this section: '+errText(error)));
+  $('profileTotalDue').textContent=$('profileTotalPaid').textContent=$('profileOutstanding').textContent=$('profileUnpaidMonths').textContent='—';
+  $('profileOldestMonth').textContent='Unable to calculate';
+ }
+}
+function printMemberStatement(){
+ if(!selectedProfileMember)return;
+ const m=selectedProfileMember,sections=['profileMonthlyAccordion','profilePaymentsAccordion','profileCommitteeAccordion','profileOtherFinanceAccordion'];
+ sections.forEach(id=>$(id).open=true);
+ const panel=$('memberProfilePanel'),printWindow=window.open('','_blank','width=1100,height=800');
+ if(!printWindow){notify('Please allow pop-ups to print the member statement.','warning');return;}
+ const clone=panel.cloneNode(true);
+ clone.querySelectorAll('button,.profile-navigation,#memberInformationFormPanel,.profile-add-area').forEach(x=>x.remove());
+ clone.querySelectorAll('details').forEach(x=>x.open=true);
+ const styles=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
+ printWindow.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Member Statement - '+m.member_code+'</title><style>'+styles+'body{background:#fff;padding:20px}.member-profile-panel{box-shadow:none}.profile-content{padding:12px}.profile-accordion{break-inside:avoid}table{min-width:0;width:100%}@media print{button{display:none!important}}</style></head><body></body></html>');
+ printWindow.document.body.appendChild(clone);
+ printWindow.document.close();printWindow.focus();setTimeout(()=>printWindow.print(),400);
+}
 async function loadMemberInformation(){
  if(!selectedProfileMember)return;$('memberProfileMessage').textContent=translateAppText('Loading member information...');
  const {data,error}=await db.from('member_information_log').select('id,information_date,title,information,created_at,updated_at').eq('member_id',selectedProfileMember.id).order('information_date',{ascending:false}).order('created_at',{ascending:false});
@@ -2153,6 +2322,7 @@ $('backToMemberListButton').onclick=closeMemberProfile;
 $('previousMemberProfileButton').onclick=()=>navigateMemberProfile(-1);
 $('nextMemberProfileButton').onclick=()=>navigateMemberProfile(1);
 $('addMemberInformationButton').onclick=()=>{resetMemberInformationForm();$('memberInformationFormPanel').classList.remove('hidden');$('memberInformationTitle').focus();};
+$('printMemberStatementButton').onclick=printMemberStatement;
 $('memberInformationForm').onsubmit=saveMemberInformation;
 $('cancelMemberInformationButton').onclick=resetMemberInformationForm;
 $('loadButton').onclick=loadMonth;

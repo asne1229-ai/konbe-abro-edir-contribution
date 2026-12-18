@@ -1245,6 +1245,17 @@ async function loadMonth(){
   }
   period=r.data;
   if(!period){
+    const prepare=await showModal('Prepare monthly collection',`No collection period exists for ${monthName(y,m)}. Do you want to create a draft period? This will not open the month or create obligations or receipts.`,[
+      {label:'Cancel',kind:'secondary',value:false},
+      {label:'Create draft',kind:'primary',value:true}
+    ]);
+    if(!prepare){
+      period=null;
+      records=[];
+      $('editor').classList.add('hidden');
+      msg('collectionMessage','No draft was created. Select another month or choose Load month again when you are ready to prepare it.','');
+      return;
+    }
     r=await db.from('collection_periods').insert({collection_year:y,collection_month:m,status:'draft'}).select('*').single();
     if(r.error){
       msg('collectionMessage',r.error.message,'error');

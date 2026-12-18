@@ -1081,6 +1081,7 @@ function printMemberStatement(){
  const panel=$('memberProfilePanel'),printWindow=window.open('','_blank','width=1100,height=800');
  if(!printWindow){notify('Please allow pop-ups to print the member statement.','warning');return;}
  const clone=panel.cloneNode(true);
+ clone.querySelector('.profile-additional-card')?.remove();clone.querySelector('.profile-statement-card')?.remove();
  clone.querySelectorAll('button,.profile-navigation,#memberInformationFormPanel,.profile-add-area').forEach(x=>x.remove());
  clone.querySelectorAll('details').forEach(x=>x.open=true);
  const styles=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');

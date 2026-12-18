@@ -458,9 +458,9 @@ tbody tr:hover{background:#f8fbf8}
       <div class="field">
         <label>Receipt date month (Ethiopian)</label>
         <select id="paymentMonthFilter">
-          <option value="1">መስከረም (Meskerem)</option><option value="2">ጥቅምት (Tikimt)</option><option value="3">ኅዳር (Hidar)</option><option value="4">ታኅሣሥ (Tahsas)</option>
-          <option value="5">ጥር (Tir)</option><option value="6">የካቲት (Yekatit)</option><option value="7">መጋቢት (Megabit)</option><option value="8">ሚያዝያ (Miyazya)</option>
-          <option value="9">ግንቦት (Ginbot)</option><option value="10">ሰኔ (Sene)</option><option value="11">ሐምሌ (Hamle)</option><option value="12">ነሐሴ (Nehase)</option>
+          <option value="1">መስከረም</option><option value="2">ጥቅምት</option><option value="3">ኅዳር</option><option value="4">ታኅሣሥ</option>
+          <option value="5">ጥር</option><option value="6">የካቲት</option><option value="7">መጋቢት</option><option value="8">ሚያዝያ</option>
+          <option value="9">ግንቦት</option><option value="10">ሰኔ</option><option value="11">ሐምሌ</option><option value="12">ነሐሴ</option>
           <option value="all">All history</option>
         </select>
       </div>
@@ -663,7 +663,7 @@ num=v=>{let n=Number(v);return Number.isFinite(n)&&n>=0?n:0};
 function localDateString(d=new Date()){
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
-const ETH_MONTHS=['መስከረም (Meskerem)','ጥቅምት (Tikimt)','ኅዳር (Hidar)','ታኅሣሥ (Tahsas)','ጥር (Tir)','የካቲት (Yekatit)','መጋቢት (Megabit)','ሚያዝያ (Miyazya)','ግንቦት (Ginbot)','ሰኔ (Sene)','ሐምሌ (Hamle)','ነሐሴ (Nehase)','ጳጉሜን (Pagume)'];
+const ETH_MONTHS=['መስከረም','ጥቅምት','ኅዳር','ታኅሣሥ','ጥር','የካቲት','መጋቢት','ሚያዝያ','ግንቦት','ሰኔ','ሐምሌ','ነሐሴ','ጳጉሜን'];
 function ethYearStart(y){
   let d=new Date(Date.UTC(2026,8,11)),cy=2019;
   while(cy<y){d.setUTCDate(d.getUTCDate()+(cy%4===3?366:365));cy++;}
